@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useTripStore } from '@/stores/tripStore'
 import { deletePlace as deletePlaceService } from '@/services/firestore'
 import { cn } from '@/lib/utils'
+import { getUserLabel } from '@/lib/authIdentifier'
 import { ChevronRight, ChevronLeft, ChevronDown, MapPin, Calendar, Image as ImageIcon, Trash2, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -157,12 +158,12 @@ export const Sidebar = () => {
                                 {currentUser?.photoURL ? (
                                     <img src={currentUser.photoURL} alt="avatar" className="w-full h-full object-cover" />
                                 ) : (
-                                    (currentUser?.displayName || currentUser?.email || 'U')[0].toUpperCase()
+                                    (getUserLabel(currentUser) || 'U')[0].toUpperCase()
                                 )}
                             </button>
                             <div className="min-w-0">
                                 <p className="text-sm font-semibold text-gray-900 truncate">
-                                    {currentUser?.displayName || currentUser?.email}
+                                    {getUserLabel(currentUser)}
                                 </p>
                             </div>
                         </div>

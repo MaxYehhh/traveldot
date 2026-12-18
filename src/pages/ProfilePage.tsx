@@ -10,6 +10,7 @@ import { TripList } from '@/components/trip/TripList'
 import { CreateTripModal } from '@/components/trip/CreateTripModal'
 import { DeleteTripDialog } from '@/components/trip/DeleteTripDialog'
 import { uploadAvatar } from '@/services/storage'
+import { getUserLabel, getUsername } from '@/lib/authIdentifier'
 
 export default function ProfilePage() {
     const navigate = useNavigate()
@@ -152,7 +153,7 @@ export default function ProfilePage() {
                                     <img src={currentUser.photoURL} alt="avatar" className="w-full h-full object-cover" />
                                 ) : (
                                     <span className="text-2xl font-bold text-blue-600">
-                                        {(currentUser?.displayName || currentUser?.email || 'U')[0].toUpperCase()}
+                                        {(getUserLabel(currentUser) || 'U')[0].toUpperCase()}
                                     </span>
                                 )}
                             </button>
@@ -188,7 +189,7 @@ export default function ProfilePage() {
                             ) : (
                                 <div className="flex items-center gap-1.5 mb-0.5">
                                     <p className="font-semibold text-gray-900 truncate">
-                                        {currentUser?.displayName || currentUser?.email || '—'}
+                                        {getUserLabel(currentUser) || '—'}
                                     </p>
                                     <button
                                         onClick={() => { setDisplayName(currentUser?.displayName ?? ''); setIsEditingName(true) }}
@@ -199,7 +200,9 @@ export default function ProfilePage() {
                                 </div>
                             )}
                             {currentUser?.displayName && (
-                                <p className="text-xs text-gray-500 truncate">{currentUser.email}</p>
+                                <p className="text-xs text-gray-500 truncate">
+                                    {getUsername(currentUser.email) ? `帳號：${getUsername(currentUser.email)}` : currentUser.email}
+                                </p>
                             )}
                             {joinDate && (
                                 <p className="text-sm text-gray-500 mt-0.5">已加入 {joinDate}</p>

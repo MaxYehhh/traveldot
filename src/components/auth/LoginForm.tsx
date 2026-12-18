@@ -7,7 +7,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ onToggleMode }: LoginFormProps) {
-    const [email, setEmail] = useState('');
+    const [identifier, setIdentifier] = useState('');
     const [password, setPassword] = useState('');
     const [showForgot, setShowForgot] = useState(false);
     const [forgotEmail, setForgotEmail] = useState('');
@@ -17,7 +17,7 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            await login(email, password);
+            await login(identifier, password);
         } catch (err) {
             // AC-006: Clear password and focus back
             setPassword('');
@@ -101,14 +101,17 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
 
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                    <label className="block text-sm font-medium text-white/80">Email</label>
+                    <label className="block text-sm font-medium text-white/80">Email 或使用者名稱</label>
                     <input
-                        type="email"
+                        type="text"
                         required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
                         className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
-                        placeholder="your@email.com"
+                        placeholder="your@email.com 或 使用者名稱"
                     />
                 </div>
 

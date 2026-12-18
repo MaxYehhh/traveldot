@@ -8,6 +8,7 @@ import {
     UserCredential
 } from "firebase/auth";
 import { auth } from "./firebase";
+import { toAuthEmail, isUsernameEmail } from "@/lib/authIdentifier";
 
 export const signUp = async (email: string, password: string): Promise<UserCredential> => {
     try {
@@ -24,12 +25,13 @@ export const signUp = async (email: string, password: string): Promise<UserCrede
     }
 };
 
-export const signIn = async (email: string, password: string): Promise<UserCredential> => {
+/** identifier 可為 Email 或使用者名稱 */
+export const signIn = async (identifier: string, password: string): Promise<UserCredential> => {
     try {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const userCredential = await signInWithEmailAndPassword(auth, toAuthEmail(identifier), password);
         return userCredential;
     } catch (error: any) {
-        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential' || error.code === 'auth/invalid-email') {
             throw new Error('帳號或密碼錯誤');
         }
         throw error;
@@ -41,7 +43,11 @@ export const signOut = async (): Promise<void> => {
 };
 
 export const resetPassword = async (email: string): Promise<void> => {
-    await sendPasswordResetEmail(auth, email);
+    const authEmail = toAuthEmail(email);
+    if (isUsernameEmail(authEmail)) {
+        throw new Error('使用者名稱帳號無法以 Email 重設密碼');
+    }
+    await sendPasswordResetEmail(auth, authEmail);
 };
 
 export const updateUserProfile = async (
