@@ -14,7 +14,8 @@ export default function LoginPage() {
         if (currentUser) {
             const params = new URLSearchParams(location.search)
             const returnUrl = params.get('returnUrl')
-            navigate(returnUrl || '/map', { replace: true })
+            // 只接受站內路徑
+            navigate(returnUrl && /^\/(?!\/)/.test(returnUrl) ? returnUrl : '/map', { replace: true })
         }
     }, [currentUser, navigate, location.search])
 
@@ -28,7 +29,7 @@ export default function LoginPage() {
             {/* Background Image */}
             <div
                 className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: 'url(/auth-bg.png)' }}
+                style={{ backgroundImage: 'url(/auth-bg.webp)' }}
             />
             {/* Dark overlay */}
             <div className="absolute inset-0 bg-black/30" />
@@ -41,7 +42,7 @@ export default function LoginPage() {
                         <img
                             src={logoAuth}
                             alt="TravelDot"
-                            className="w-[400px] object-contain drop-shadow-lg hover:opacity-90 transition-opacity cursor-pointer"
+                            className="w-[min(400px,92vw)] object-contain drop-shadow-lg hover:opacity-90 transition-opacity cursor-pointer"
                         />
                     </Link>
                 </div>

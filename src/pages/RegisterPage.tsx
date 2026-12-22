@@ -28,7 +28,7 @@ export default function RegisterPage() {
             {/* Background Image */}
             <div
                 className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: 'url(/auth-bg.png)' }}
+                style={{ backgroundImage: 'url(/auth-bg.webp)' }}
             />
             {/* Dark overlay */}
             <div className="absolute inset-0 bg-black/30" />
@@ -41,7 +41,7 @@ export default function RegisterPage() {
                         <img
                             src={logoAuth}
                             alt="TravelDot"
-                            className="w-[400px] object-contain drop-shadow-lg hover:opacity-90 transition-opacity cursor-pointer"
+                            className="w-[min(400px,92vw)] object-contain drop-shadow-lg hover:opacity-90 transition-opacity cursor-pointer"
                         />
                     </Link>
                 </div>

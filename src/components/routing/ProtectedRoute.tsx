@@ -13,7 +13,7 @@ export function ProtectedRoute() {
     if (!currentUser) {
         return (
             <Navigate
-                to={`/login?returnUrl=${encodeURIComponent(location.pathname)}`}
+                to={`/login?returnUrl=${encodeURIComponent(location.pathname + location.search)}`}
                 replace
             />
         )

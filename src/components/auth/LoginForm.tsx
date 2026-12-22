@@ -18,7 +18,7 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
         e.preventDefault();
         try {
             await login(identifier, password);
-        } catch (err) {
+        } catch {
             // AC-006: Clear password and focus back
             setPassword('');
             passwordInputRef.current?.focus();
@@ -32,7 +32,7 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
             await resetPassword(forgotEmail);
             alert('重設連結已發送到您的信箱'); // AC-008: Success message
             setShowForgot(false);
-        } catch (err) {
+        } catch {
             // Error handled in store/UI
         }
     };
@@ -60,7 +60,7 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
                             required
                             value={forgotEmail}
                             onChange={(e) => setForgotEmail(e.target.value)}
-                            className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
+                            className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-coral text-sm"
                             placeholder="your@email.com"
                         />
                     </div>
@@ -76,7 +76,7 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full flex justify-center py-3 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm uppercase tracking-wider rounded-xl transition-colors disabled:opacity-50"
+                            className="w-full flex justify-center py-3 bg-coral-deep hover:bg-[#b23826] text-white font-semibold text-sm rounded-xl transition-colors disabled:opacity-50"
                         >
                             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : '發送重設連結'}
                         </button>
@@ -110,7 +110,7 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
                         spellCheck={false}
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
+                        className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-coral text-sm"
                         placeholder="your@email.com 或 使用者名稱"
                     />
                 </div>
@@ -123,14 +123,14 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
+                        className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-coral text-sm"
                         placeholder="••••••••"
                     />
                     <div className="flex justify-end mt-1">
                         <button
                             type="button"
                             onClick={() => setShowForgot(true)}
-                            className="text-xs text-blue-300 hover:text-blue-200 transition-colors"
+                            className="text-xs text-white hover:text-white/80 transition-colors"
                         >
                             忘記密碼？
                         </button>
@@ -140,7 +140,7 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full flex justify-center py-3 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm uppercase tracking-wider rounded-xl transition-colors disabled:opacity-50"
+                    className="w-full flex justify-center py-3 bg-coral-deep hover:bg-[#b23826] text-white font-semibold text-sm rounded-xl transition-colors disabled:opacity-50"
                 >
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : '登入'}
                 </button>
@@ -150,7 +150,7 @@ export function LoginForm({ onToggleMode }: LoginFormProps) {
                 <span className="text-white/60">還沒有帳號？</span>{' '}
                 <button
                     onClick={onToggleMode}
-                    className="font-medium text-blue-300 hover:text-blue-200 underline transition-colors"
+                    className="font-medium text-white hover:text-white/80 underline transition-colors"
                 >
                     註冊新帳號
                 </button>

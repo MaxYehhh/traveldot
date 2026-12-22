@@ -1,0 +1,15 @@
+{
+  "name": "TravelDot 旅行地圖",
+  "short_name": "TravelDot",
+  "description": "把旅行的回憶放回它發生的地方",
+  "lang": "zh-Hant",
+  "start_url": "/map",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#cfe2e9",
+  "theme_color": "#cfe2e9",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

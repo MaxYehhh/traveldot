@@ -1,177 +1,53 @@
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
-import logoHome from '@/assets/logo_home.png'
+import logo from '@/assets/logo_home.png'
 
-const features = [
-    {
-        emoji: '🗺️',
-        title: '地圖記錄',
-        description: '精確記錄每個地點，在地圖上留下你的足跡',
-    },
-    {
-        emoji: '📸',
-        title: '照片串聯',
-        description: '將照片與地點綁定，讓記憶栩栩如生',
-    },
-    {
-        emoji: '✈️',
-        title: '旅程整理',
-        description: '輕鬆管理多段旅程，讓每趟旅行都有完整故事',
-    },
+const steps = [
+    ['找到那個地方', '搜尋店名，或直接點地圖上的店家。城市和國家會自動歸好。'],
+    ['寫下當時的感受', '打字、放照片，不用按儲存。只放照片也可以，之後想到再補。'],
+    ['以後點一下就想起來', '縮小地圖，看見去過的每個國家；放大，回到那間麵店。'],
 ]
 
 export default function HomePage() {
-    const navigate = useNavigate()
-    const currentUser = useAuthStore((s) => s.currentUser)
-
-    const handleCtaClick = () => {
-        if (currentUser) {
-            navigate('/map')
-        } else {
-            navigate('/register')
-        }
-    }
+    const user = useAuthStore((s) => s.currentUser)
+    const start = user ? '/map' : '/register'
 
     return (
-        <div className="min-h-screen flex flex-col bg-white">
-            {/* Nav */}
-            <nav className="sticky top-0 z-50 bg-white shadow-sm h-16 flex items-center px-6 md:px-12">
-                <div className="max-w-6xl mx-auto w-full flex items-center justify-between">
-                    {/* Logo */}
-                    <img src={logoHome} alt="TravelDot" className="h-8 object-contain" />
-
-                    {/* Right side nav actions */}
-                    <div className="flex items-center gap-3">
-                        {currentUser ? (
-                            <button
-                                onClick={() => navigate('/map')}
-                                className="
-                                    px-5 py-2 rounded-lg text-sm font-medium
-                                    bg-blue-600 text-white
-                                    hover:bg-blue-700
-                                    transition-all duration-200
-                                    focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-                                "
-                            >
-                                前往地圖 →
-                            </button>
-                        ) : (
-                            <>
-                                <Link
-                                    to="/login"
-                                    className="
-                                        px-4 py-2 rounded-lg text-sm font-medium
-                                        border border-blue-600 text-blue-600
-                                        hover:bg-blue-50
-                                        transition-all duration-200
-                                        focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-                                    "
-                                >
-                                    登入
-                                </Link>
-                                <Link
-                                    to="/register"
-                                    className="
-                                        px-4 py-2 rounded-lg text-sm font-medium
-                                        bg-blue-600 text-white
-                                        hover:bg-blue-700
-                                        transition-all duration-200
-                                        focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-                                    "
-                                >
-                                    註冊
-                                </Link>
-                            </>
-                        )}
-                    </div>
-                </div>
+        <div className="min-h-dvh overflow-x-hidden bg-white">
+            <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 md:px-8">
+                <img src={logo} alt="TravelDot" className="h-9" />
+                {user ? <Link className="btn-primary" to="/map">打開我的地圖</Link> : <Link className="btn-line" to="/login">登入</Link>}
             </nav>
 
-            {/* Hero Section */}
-            <section
-                className="
-                    min-h-[calc(100vh-64px)] flex items-center justify-center
-                    bg-gradient-to-b from-blue-50 via-white to-indigo-50
-                    px-6 md:px-12
-                "
-            >
-                <div className="max-w-3xl mx-auto text-center py-20 md:py-28">
-                    <h1
-                        className="
-                            font-extrabold text-gray-900 leading-tight
-                            text-5xl md:text-7xl
-                            mb-6
-                        "
-                    >
-                        Every Dot Tells a Story
-                    </h1>
-
-                    <p className="text-xl text-gray-600 mb-4 leading-relaxed">
-                        用地圖記錄每一個旅行瞬間，讓每個足跡都成為故事
+            <header className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-8 md:grid-cols-[5fr_7fr] md:px-8 md:pb-24 md:pt-14">
+                <div>
+                    <h1 className="font-journal text-[40px] font-bold leading-[1.25] md:text-[54px]">把回憶放回<br />它發生的地方</h1>
+                    <p className="mt-5 max-w-md text-[17px] leading-relaxed text-ink-soft">
+                        吃過的麵店、走過的老城、記得的那個下午。在地圖上點一下，就能寫下來；多年以後再點一下，就能想起來。
                     </p>
-
-                    <p className="text-base text-gray-500 mb-10">
-                        30 秒完成記錄，讓旅途中的每個地點都留下印記
-                    </p>
-
-                    <button
-                        onClick={handleCtaClick}
-                        className="
-                            px-8 py-4 text-lg font-semibold rounded-full
-                            bg-blue-600 text-white
-                            hover:bg-blue-700
-                            transition-all duration-200
-                            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-                            shadow-lg hover:shadow-xl
-                            @media (prefers-reduced-motion: reduce) { transition: none; }
-                        "
-                    >
-                        {currentUser ? '前往地圖 →' : '立即開始 →'}
-                    </button>
+                    <Link className="btn-primary mt-8 h-12 px-7 text-base" to={start}>{user ? '打開我的地圖' : '開始記錄'}</Link>
                 </div>
+                <img
+                    src="/preview.webp"
+                    width={1280}
+                    height={800}
+                    alt="TravelDot 地圖畫面：清邁的地圖上有照片標記，右側打開一張寫著回憶的卡片"
+                    className="w-full rounded-2xl border shadow-panel md:w-[120%] md:max-w-none"
+                />
+            </header>
+
+            <section className="bg-mist">
+                <ol className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-3 md:px-8">
+                    {steps.map(([title, text]) => (
+                        <li key={title}>
+                            <h2 className="font-journal text-[22px] font-bold">{title}</h2>
+                            <p className="mt-2 leading-relaxed text-ink-soft">{text}</p>
+                        </li>
+                    ))}
+                </ol>
             </section>
 
-            {/* Features Section */}
-            <section className="py-20 px-6 md:px-12 bg-white">
-                <div className="max-w-6xl mx-auto">
-                    <h2 className="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-4">
-                        為什麼選擇 TravelDot？
-                    </h2>
-                    <p className="text-center text-gray-500 mb-12 text-lg">
-                        簡單、直覺、讓旅行記憶永久保存
-                    </p>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {features.map((feature) => (
-                            <div
-                                key={feature.title}
-                                className="
-                                    bg-white rounded-xl p-6 shadow-md
-                                    hover:shadow-lg hover:-translate-y-1
-                                    transition-all duration-200
-                                    border border-gray-100
-                                    text-center
-                                "
-                            >
-                                <div className="text-4xl mb-4">{feature.emoji}</div>
-                                <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                                    {feature.title}
-                                </h3>
-                                <p className="text-gray-500 leading-relaxed">
-                                    {feature.description}
-                                </p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* Footer */}
-            <footer className="py-8 px-6 bg-gray-50 border-t border-gray-100 mt-auto">
-                <p className="text-center text-gray-400 text-sm">
-                    © 2026 TravelDot. All rights reserved.
-                </p>
-            </footer>
+            <footer className="mx-auto max-w-6xl px-5 py-8 text-sm text-ink-soft md:px-8">TravelDot — Every Dot Tells a Story.</footer>
         </div>
     )
 }

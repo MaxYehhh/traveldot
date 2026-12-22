@@ -1,0 +1,23 @@
+/** 淡色底圖：讓使用者自己的照片與去過的國家成為主角，但保留店家圖示供點選 */
+export const mapStyle: google.maps.MapTypeStyle[] = [
+    { elementType: 'geometry', stylers: [{ color: '#f4f5f2' }] },
+    { elementType: 'labels.text.fill', stylers: [{ color: '#6b7f8d' }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: '#ffffff' }, { weight: 3 }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#cfe2e9' }] },
+    { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#8fabb8' }] },
+    { featureType: 'water', elementType: 'labels.text.stroke', stylers: [{ visibility: 'off' }] },
+    { featureType: 'landscape.natural', elementType: 'geometry', stylers: [{ color: '#eef1ea' }] },
+    { featureType: 'landscape.man_made', elementType: 'geometry', stylers: [{ color: '#f1f2ef' }] },
+    { featureType: 'administrative.country', elementType: 'geometry.stroke', stylers: [{ color: '#b9c7cf' }] },
+    { featureType: 'administrative.province', elementType: 'geometry.stroke', stylers: [{ color: '#d5dee2' }] },
+    { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
+    { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#4d6373' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
+    { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#e3e8ea' }] },
+    { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+    { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#fbfbfa' }] },
+    { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#d9e0e3' }] },
+    { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#dde9d8' }] },
+    { featureType: 'poi', elementType: 'labels.icon', stylers: [{ saturation: -45 }, { lightness: 12 }] },
+    { featureType: 'transit', elementType: 'labels.icon', stylers: [{ saturation: -60 }, { lightness: 10 }] },
+]

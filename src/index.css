@@ -1,76 +1,172 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
- 
+
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
- 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
- 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
- 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
- 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
- 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
- 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
- 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
- 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
- 
-    --radius: 0.5rem;
+    --ink: #16344b;
+    --ink-soft: #556b7b;
+    --ink-faint: #8497a5;
+    --line: #e1e8ec;
+    --mist: #f3f6f8;
+    --sea: #cfe2e9;
+    --coral: #ee5f4b;
+    --coral-deep: #c9412e;
+    --coral-soft: #fdece8;
   }
- 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
- 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
- 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
- 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
- 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
- 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
- 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
- 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
- 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+
+  * {
+    border-color: var(--line);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+  }
+
+  /* iOS 在字級小於 16px 的輸入框聚焦時會自動放大整頁 */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
   }
 }
- 
-@layer base {
-  * {
-    @apply border-border;
+
+@layer components {
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50;
   }
-  body {
-    @apply bg-background text-foreground;
+  .btn-primary {
+    @apply btn bg-coral-deep text-white hover:bg-[#b23826];
+  }
+  .btn-quiet {
+    @apply btn text-ink hover:bg-mist;
+  }
+  .btn-line {
+    @apply btn border bg-white text-ink hover:bg-mist;
+  }
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-mist hover:text-ink;
+  }
+  .chip {
+    @apply inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ink-soft transition-colors hover:bg-mist hover:text-ink;
+  }
+  .field {
+    @apply h-11 w-full rounded-xl border bg-white px-3.5 text-[15px] text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none;
+  }
+  .menu {
+    @apply z-50 min-w-[180px] rounded-xl border bg-white p-1 text-sm text-ink shadow-panel;
+  }
+  .menu-item {
+    @apply flex w-full cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2.5 text-left outline-none data-[highlighted]:bg-mist hover:bg-mist;
+  }
+
+  .note {
+    @apply prose prose-sm max-w-none text-[15px] leading-[1.8] text-ink;
+    --tw-prose-body: var(--ink);
+    --tw-prose-headings: var(--ink);
+    --tw-prose-bold: var(--ink);
+    --tw-prose-links: var(--coral-deep);
+    --tw-prose-bullets: var(--ink-faint);
+    --tw-prose-counters: var(--ink-faint);
+    --tw-prose-quotes: var(--ink-soft);
+    --tw-prose-quote-borders: var(--coral);
+    --tw-prose-hr: var(--line);
+  }
+  .note p,
+  .note ul,
+  .note ol,
+  .note blockquote {
+    margin: 0.35em 0;
+  }
+  .note li > p {
+    margin: 0;
+  }
+  .note blockquote {
+    font-style: normal;
+    font-weight: 400;
+  }
+  .note blockquote p::before,
+  .note blockquote p::after {
+    content: none;
+  }
+  .note h2,
+  .note h3 {
+    margin: 0.9em 0 0.3em;
+    line-height: 1.4;
+  }
+  .note .ProseMirror {
+    outline: none;
+    min-height: 3.6em;
+  }
+  .note p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    color: var(--ink-faint);
+    float: left;
+    height: 0;
+    pointer-events: none;
+  }
+}
+
+/* 地圖標記。位置由 MarkerLayer 以 transform 設定在外層，內層負責動態效果 */
+.pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  cursor: pointer;
+}
+.pin > * {
+  transition: transform 0.16s ease-out;
+  animation: pin-in 0.22s ease-out;
+}
+.pin:hover > *,
+.pin[data-selected='true'] > * {
+  transform: scale(1.12);
+}
+
+@keyframes pin-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+.animate-rise {
+  animation: rise 0.2s ease-out;
+}
+.animate-slide-in {
+  animation: slide-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

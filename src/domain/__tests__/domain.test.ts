@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest'
+import { buildIndex, collectRemoval, groupByTrip, hasText, matchTrip, NO_FILTER, pathOf, plainText } from '../atlas'
+import { alpha2FromNumeric } from '../countries'
+import { formatRange, toDateString } from '../dates'
+import { cityId, locationTypeOf, normalizeCityName, resolveRegion, type AddressPart } from '../geo'
+import { groupPhotos } from '../photoGroups'
+import { selectShared, splitChunks } from '../share'
+import { emptyAtlas, type Atlas, type AtlasLocation, type Entry, type Trip } from '../types'
+
+const part = (longText: string, type: string, shortText = longText): AddressPart => ({ longText, shortText, types: [type] })
+const loc = (id: string, type: AtlasLocation['type'], parentId: string | null): AtlasLocation => ({
+    id, kind: 'location', type, name: id, lat: 0, lng: 0, countryCode: 'TH', parentId, createdAt: 0,
+})
+const entry = (id: string, locationId: string, date: string | null, tripId: string | null = null, photo?: string): Entry => ({
+    id, kind: 'entry', locationId, tripId, tripPinned: false, date, text: '', createdAt: 0, updatedAt: 0,
+    photos: photo ? [{ id: photo, url: photo }] : [],
+})
+const trip = (id: string, startDate: string, endDate: string): Trip => ({ id, kind: 'trip', title: id, startDate, endDate, createdAt: 0 })
+
+const sample = (): Atlas => ({
+    ...emptyAtlas(),
+    locations: {
+        th: loc('th', 'country', null),
+        cnx: loc('cnx', 'city', 'th'),
+        noodle: loc('noodle', 'place', 'cnx'),
+        temple: loc('temple', 'place', 'cnx'),
+        jp: loc('jp', 'country', null),
+        kyoto: loc('kyoto', 'city', 'jp'),
+    },
+    entries: {
+        e1: entry('e1', 'noodle', '2019-03-02', 't19'),
+        e2: entry('e2', 'noodle', '2024-03-05', 't24', 'noodle.jpg'),
+        e3: entry('e3', 'cnx', '2024-03-04', 't24'),
+        e4: entry('e4', 'kyoto', '2024-11-01'),
+    },
+    trips: { t19: trip('t19', '2019-03-01', '2019-03-10'), t24: trip('t24', '2024-03-01', '2024-03-10') },
+})
+
+describe('國家與城市歸類', () => {
+    it.each([
+        ['泰國以府為城市', [part('清邁府', 'administrative_area_level_1'), part('泰國', 'country', 'TH')], '清邁'],
+        ['台灣臺／台一致', [part('臺北市', 'administrative_area_level_1'), part('台灣', 'country', 'TW')], '台北市'],
+        ['日本去掉市', [part('京都市', 'locality'), part('京都府', 'administrative_area_level_1'), part('日本', 'country', 'JP')], '京都'],
+        ['東京各區歸到東京', [part('澀谷區', 'locality'), part('東京都', 'administrative_area_level_1'), part('日本', 'country', 'JP')], '東京'],
+        ['首爾', [part('首爾特別市', 'administrative_area_level_1'), part('南韓', 'country', 'KR')], '首爾'],
+        ['曼谷', [part('Krung Thep Maha Nakhon', 'administrative_area_level_1'), part('泰國', 'country', 'TH')], '曼谷'],
+        ['芭達雅獨立於春武里府', [part('芭達雅', 'locality'), part('春武里府', 'administrative_area_level_1'), part('泰國', 'country', 'TH')], '芭達雅'],
+        ['韓國的道往下一級', [part('慶州市', 'locality'), part('慶尚北道', 'administrative_area_level_1'), part('南韓', 'country', 'KR')], '慶州'],
+        ['中國直轄市', [part('黃浦區', 'administrative_area_level_2'), part('上海市', 'administrative_area_level_1'), part('中國', 'country', 'CN')], '上海'],
+        ['新加坡是城市也是國家', [part('新加坡', 'country', 'SG')], '新加坡'],
+        ['英國用 postal_town', [part('倫敦', 'postal_town'), part('英格蘭', 'administrative_area_level_1'), part('英國', 'country', 'GB')], '倫敦'],
+    ])('%s', (_name, parts, city) => {
+        expect(resolveRegion(parts as AddressPart[])?.cityName).toBe(city)
+    })
+
+    it('沒有國家時回傳 null', () => expect(resolveRegion([part('x', 'locality')])).toBeNull())
+    it('搜尋「清邁」與「清邁府」得到同一座城市', () =>
+        expect(cityId('TH', normalizeCityName('TH', '清邁府'))).toBe(cityId('TH', normalizeCityName('TH', '清邁'))))
+    it('地點類型判斷', () => {
+        expect(locationTypeOf(['country', 'political'])).toBe('country')
+        expect(locationTypeOf(['locality', 'political'])).toBe('city')
+        expect(locationTypeOf(['restaurant', 'food'])).toBe('place')
+    })
+    it('國家代碼對照', () => {
+        expect(alpha2FromNumeric('764')).toBe('TH')
+        expect(alpha2FromNumeric(8)).toBe('AL')
+    })
+})
+
+describe('旅程歸屬', () => {
+    const trips = [trip('long', '2024-01-01', '2024-12-31'), trip('short', '2024-03-01', '2024-03-10')]
+    it('日期落在期間內（含首尾）', () => {
+        expect(matchTrip(trips, '2024-03-10')?.id).toBe('short')
+        expect(matchTrip(trips, '2024-03-11')?.id).toBe('long')
+        expect(matchTrip(trips, '2025-01-01')).toBeNull()
+        expect(matchTrip(trips, null)).toBeNull()
+    })
+    it('同一地點依旅程分段，新的在前', () => {
+        const a = sample()
+        const groups = groupByTrip(buildIndex(a, NO_FILTER).entriesOf.get('noodle')!, a.trips)
+        expect(groups.map((g) => g.trip?.id)).toEqual(['t24', 't19'])
+    })
+})
+
+describe('索引與篩選', () => {
+    it('照片往上層帶出，地點數累計', () => {
+        const i = buildIndex(sample(), NO_FILTER)
+        expect(i.coverOf.get('th')).toBe('noodle.jpg')
+        expect(i.placeCount.get('th')).toBe(2)
+        expect(i.visible.size).toBe(6)
+    })
+    it('篩選旅程只留下相關位置與上層', () => {
+        const i = buildIndex(sample(), { tripId: 't19', year: null })
+        expect([...i.visible].sort()).toEqual(['cnx', 'noodle', 'th'])
+    })
+    it('篩選年份', () => {
+        const i = buildIndex(sample(), { tripId: null, year: '2024' })
+        expect(i.visible.has('kyoto')).toBe(true)
+        expect(i.visible.has('temple')).toBe(false)
+    })
+    it('路徑由國家到地點', () => expect(pathOf(sample().locations, 'noodle').map((l) => l.id)).toEqual(['th', 'cnx', 'noodle']))
+})
+
+describe('刪除範圍', () => {
+    it('刪最後一個地點時，連同變空的城市與國家', () => {
+        const a = sample()
+        delete a.entries.e4
+        a.locations.gion = loc('gion', 'place', 'kyoto')
+        expect(collectRemoval(a, 'gion').sort()).toEqual(['gion', 'jp', 'kyoto'])
+    })
+    it('城市有自己的紀錄時保留', () => expect(collectRemoval(sample(), 'noodle').sort()).toEqual(['e1', 'e2', 'noodle']))
+    it('刪城市會帶走底下地點與紀錄', () =>
+        expect(collectRemoval(sample(), 'cnx').sort()).toEqual(['cnx', 'e1', 'e2', 'e3', 'noodle', 'temple', 'th']))
+})
+
+describe('分享範圍', () => {
+    it('分享單一地點不會洩漏城市的紀錄', () => {
+        const s = selectShared(sample(), { scope: 'location', id: 'noodle' })
+        expect(Object.keys(s.entries).sort()).toEqual(['e1', 'e2'])
+        expect(Object.keys(s.locations).sort()).toEqual(['cnx', 'noodle', 'th'])
+    })
+    it('分享旅程只包含該旅程', () => {
+        const s = selectShared(sample(), { scope: 'trip', id: 't24' })
+        expect(Object.keys(s.entries).sort()).toEqual(['e2', 'e3'])
+        expect(Object.keys(s.trips)).toEqual(['t24'])
+    })
+    it('分段後可還原', () => {
+        const text = '清邁'.repeat(1000)
+        expect(splitChunks(text, 300).join('')).toBe(text)
+        expect(splitChunks('')).toEqual([''])
+    })
+})
+
+describe('照片分組', () => {
+    const at = (h: number, m = 0) => new Date(2024, 2, 5, h, m)
+    const A = { lat: 18.788, lng: 98.985 }
+    const B = { lat: 18.8, lng: 98.95 }
+    it('同地點同時段為一組，換地點分開', () => {
+        const g = groupPhotos([
+            { ref: 1, takenAt: at(12), position: A },
+            { ref: 2, takenAt: at(12, 20), position: A },
+            { ref: 3, takenAt: at(15), position: B },
+        ])
+        expect(g.map((x) => x.items.map((i) => i.ref))).toEqual([[1, 2], [3]])
+        expect(g[0].date).toBe('2024-03-05')
+    })
+    it('沒有 GPS 但時間接近的併入，其餘依日期分組', () => {
+        const g = groupPhotos([
+            { ref: 1, takenAt: at(12), position: A },
+            { ref: 2, takenAt: at(12, 10), position: null },
+            { ref: 3, takenAt: at(20), position: null },
+            { ref: 4, takenAt: null, position: null },
+        ])
+        expect(g.map((x) => x.items.map((i) => i.ref))).toEqual([[1, 2], [3], [4]])
+    })
+})
+
+describe('文字與日期', () => {
+    it('空白段落不算內容', () => {
+        expect(hasText('<p></p>')).toBe(false)
+        expect(hasText('<p>好吃</p>')).toBe(true)
+        expect(plainText('<p>好吃</p><p>A &amp; B</p>')).toBe('好吃 A & B')
+    })
+    it('日期用當地時區', () => expect(toDateString(new Date(2024, 0, 1, 0, 30))).toBe('2024-01-01'))
+    it('期間顯示', () => {
+        expect(formatRange('2024-03-01', '2024-03-10')).toBe('2024/3/1–10')
+        expect(formatRange('2023-12-28', '2024-01-02')).toBe('2023/12/28–2024/1/2')
+    })
+})

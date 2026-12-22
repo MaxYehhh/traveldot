@@ -56,7 +56,7 @@ export function SignupForm({ onToggleMode }: SignupFormProps) {
 
         try {
             await signup(email, password);
-        } catch (err) {
+        } catch {
             // Error is handled in store
         }
     };
@@ -93,7 +93,7 @@ export function SignupForm({ onToggleMode }: SignupFormProps) {
                             "w-full px-4 py-3 mt-1 bg-white rounded-xl text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 text-sm",
                             fieldErrors.email
                                 ? "ring-2 ring-red-400"
-                                : "border-0 focus:ring-blue-400"
+                                : "border-0 focus:ring-coral"
                         )}
                         placeholder="your@email.com"
                     />
@@ -120,7 +120,7 @@ export function SignupForm({ onToggleMode }: SignupFormProps) {
                             "w-full px-4 py-3 mt-1 bg-white rounded-xl text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 text-sm",
                             fieldErrors.password
                                 ? "ring-2 ring-red-400"
-                                : "border-0 focus:ring-blue-400"
+                                : "border-0 focus:ring-coral"
                         )}
                         placeholder="至少 8 個字元"
                     />
@@ -136,7 +136,7 @@ export function SignupForm({ onToggleMode }: SignupFormProps) {
                         required
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm"
+                        className="w-full px-4 py-3 mt-1 bg-white rounded-xl border-0 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-coral text-sm"
                         placeholder="再次輸入密碼"
                     />
                 </div>
@@ -144,7 +144,7 @@ export function SignupForm({ onToggleMode }: SignupFormProps) {
                 <button
                     type="submit"
                     disabled={loading || !!fieldErrors.email || !!fieldErrors.password || !email || !password}
-                    className="w-full flex justify-center py-3 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-sm uppercase tracking-wider rounded-xl transition-colors disabled:opacity-50"
+                    className="w-full flex justify-center py-3 bg-coral-deep hover:bg-[#b23826] text-white font-semibold text-sm rounded-xl transition-colors disabled:opacity-50"
                 >
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : '註冊'}
                 </button>
@@ -154,7 +154,7 @@ export function SignupForm({ onToggleMode }: SignupFormProps) {
                 <span className="text-white/60">已有帳號？</span>{' '}
                 <button
                     onClick={onToggleMode}
-                    className="font-medium text-blue-300 hover:text-blue-200 underline transition-colors"
+                    className="font-medium text-white hover:text-white/80 underline transition-colors"
                 >
                     登入
                 </button>

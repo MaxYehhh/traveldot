@@ -31,8 +31,8 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         try {
             await signIn(email, password);
             // currentUser will be updated by onAuthStateChanged listener
-        } catch (error: any) {
-            set({ error: error.message });
+        } catch (error) {
+            set({ error: (error as Error).message });
             throw error;
         } finally {
             set({ loading: false });
@@ -44,8 +44,8 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         try {
             await signUp(email, password);
             // currentUser will be updated by onAuthStateChanged listener
-        } catch (error: any) {
-            set({ error: error.message });
+        } catch (error) {
+            set({ error: (error as Error).message });
             throw error;
         } finally {
             set({ loading: false });
@@ -56,8 +56,8 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         set({ loading: true, error: null });
         try {
             await signOut();
-        } catch (error: any) {
-            set({ error: error.message });
+        } catch (error) {
+            set({ error: (error as Error).message });
         } finally {
             set({ loading: false });
         }
@@ -67,8 +67,8 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         set({ loading: true, error: null });
         try {
             await resetPassword(email);
-        } catch (error: any) {
-            set({ error: error.message });
+        } catch (error) {
+            set({ error: (error as Error).message });
             throw error;
         } finally {
             set({ loading: false });
@@ -82,8 +82,8 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         try {
             await updateUserProfileService(user, updates);
             // onAuthStateChanged will auto-sync currentUser
-        } catch (error: any) {
-            set({ error: error.message });
+        } catch (error) {
+            set({ error: (error as Error).message });
             throw error;
         } finally {
             set({ loading: false });
