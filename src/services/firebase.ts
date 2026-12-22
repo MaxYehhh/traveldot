@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth } from 'firebase/auth'
+import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth'
 import {
     connectFirestoreEmulator,
     initializeFirestore,
@@ -16,7 +16,8 @@ const app = initializeApp({
     appId: import.meta.env.VITE_FIREBASE_APP_ID,
 })
 
-export const auth = getAuth(app)
+// 只用帳號密碼登入，所以不用 getAuth()：它在手機上會先等 Google 彈出登入的元件載入，網路不穩時整頁會卡住
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
 
 // 本機快取：離線時仍可瀏覽與編輯，恢復連線後自動同步
 export const db = initializeFirestore(app, {
