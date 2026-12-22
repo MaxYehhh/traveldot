@@ -47,3 +47,4 @@ React 19、TypeScript、Vite、Tailwind、Zustand、TipTap、Google Maps（`@vis
 - 分享頁 `/s/:token` 與自己的地圖共用同一套元件，以 `readOnly` 關閉編輯。
 - 修改 `firestore.rules` 後不會自動生效，要由使用者在 Firebase Console 發布。
 - 向 Google 只取必要欄位，評分與照片屬於較貴的計費等級。
+- Google 的網頁地圖不開放點選**日本的車站圖示**（其他國家可以），由 `findStationAt` 依點擊位置查詢附近車站補上，查過的範圍會快取。

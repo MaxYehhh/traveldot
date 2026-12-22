@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildIndex, collectRemoval, groupByTrip, hasText, matchTrip, NO_FILTER, pathOf, plainText } from '../atlas'
 import { alpha2FromNumeric } from '../countries'
 import { formatRange, toDateString } from '../dates'
-import { cityId, locationTypeOf, normalizeCityName, resolveRegion, type AddressPart } from '../geo'
+import { cityId, locationTypeOf, inJapan, normalizeCityName, resolveRegion, stationAt, type AddressPart } from '../geo'
 import { groupPhotos } from '../photoGroups'
 import { selectShared, splitChunks } from '../share'
 import { emptyAtlas, type Atlas, type AtlasLocation, type Entry, type Trip } from '../types'
@@ -64,6 +64,28 @@ describe('國家與城市歸類', () => {
     it('國家代碼對照', () => {
         expect(alpha2FromNumeric('764')).toBe('TH')
         expect(alpha2FromNumeric(8)).toBe('AL')
+    })
+})
+
+describe('點選日本車站', () => {
+    const asahikawa = { id: 'station', position: { lat: 43.7627619, lng: 142.3585105 } }
+    // 縮放 17 時，1px 約 0.0000107 度經度
+    const px = (n: number) => (n * 360) / (256 * 2 ** 17)
+    const at = (x: number) => ({ lat: 43.7627619, lng: 142.3585105 + px(x) })
+    it('點在圖示或站名上會命中', () => {
+        expect(stationAt([asahikawa], at(0), 17)?.id).toBe('station')
+        expect(stationAt([asahikawa], at(-60), 17)?.id).toBe('station')
+    })
+    it('點在旁邊的空白處不會命中', () => {
+        expect(stationAt([asahikawa], at(90), 17)).toBeUndefined()
+        expect(stationAt([asahikawa], { lat: 43.7631, lng: 142.3585105 }, 17)).toBeUndefined()
+    })
+    it('多個車站時取最接近的', () =>
+        expect(stationAt([{ id: 'far', position: at(50) }, asahikawa], at(5), 17)?.id).toBe('station'))
+    it('只在日本啟用', () => {
+        expect(inJapan({ lat: 43.76, lng: 142.36 })).toBe(true)
+        expect(inJapan({ lat: 18.79, lng: 98.98 })).toBe(false)
+        expect(inJapan({ lat: 25.03, lng: 121.56 })).toBe(false)
     })
 })
 

@@ -7,6 +7,8 @@ import {
     normalizeCityName,
     placeId,
     resolveRegion,
+    STATION_HIT,
+    stationAt,
     type AddressPart,
 } from '@/domain/geo'
 import type { AtlasLocation, Bounds, LatLng } from '@/domain/types'
@@ -236,4 +238,34 @@ export async function nearbyPlaces(position: LatLng): Promise<NearbyPlace[]> {
         category: p.primaryTypeDisplayName ?? undefined,
         position: p.location!.toJSON(),
     }))
+}
+
+const STATION_RADIUS = 2500
+const STATION_LIMIT = 20
+const stationAreas: { center: LatLng; covered: number; stations: { id: string; position: LatLng }[] }[] = []
+
+/**
+ * Google 的網頁地圖沒有開放點選日本的車站圖示（其他國家可以），所以改用點擊位置查詢附近車站。
+ * 查過的範圍會記住，在同一帶點擊不會重複計費。
+ */
+export async function findStationAt(click: LatLng, zoom: number): Promise<string | undefined> {
+    const reach = (STATION_HIT.x * 156543 * Math.cos((click.lat * Math.PI) / 180)) / 2 ** zoom
+    let area = stationAreas.find((a) => distanceMeters(a.center, click) + reach <= a.covered)
+    if (!area) {
+        const { Place, SearchNearbyRankPreference } = await placesLib()
+        const { places } = await Place.searchNearby({
+            fields: ['id', 'location'],
+            includedTypes: ['train_station', 'subway_station', 'light_rail_station'],
+            locationRestriction: { center: click, radius: STATION_RADIUS },
+            rankPreference: SearchNearbyRankPreference.DISTANCE,
+            maxResultCount: STATION_LIMIT,
+        })
+        const stations = places.map((p) => ({ id: p.id, position: p.location!.toJSON() }))
+        // 達到筆數上限時，只有到最遠那一站為止的範圍是完整的
+        const covered =
+            stations.length < STATION_LIMIT ? STATION_RADIUS : Math.max(...stations.map((s) => distanceMeters(s.position, click)))
+        area = { center: click, covered, stations }
+        stationAreas.push(area)
+    }
+    return stationAt(area.stations, click, zoom)?.id
 }

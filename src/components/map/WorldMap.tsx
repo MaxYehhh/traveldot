@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Map, useMap, type MapCameraChangedEvent, type MapMouseEvent } from '@vis.gl/react-google-maps'
 import { LocateFixed, Maximize2, Minus, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { countryId } from '@/domain/geo'
+import { countryId, inJapan } from '@/domain/geo'
 import { useAtlasIndex } from '@/hooks/useAtlasIndex'
 import { useAtlasNav } from '@/hooks/useAtlasNav'
+import { findStationAt } from '@/services/googlePlaces'
 import { useAtlasStore } from '@/stores/atlasStore'
 import { useUiStore } from '@/stores/uiStore'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,7 @@ import { TripRoute } from './TripRoute'
 
 const tierOf = (zoom: number) => (zoom < 4 ? 'country' : zoom < 10 ? 'city' : 'place')
 const LONG_PRESS_MS = 550
+const STATION_MIN_ZOOM = 13
 
 export function WorldMap() {
     const map = useMap()
@@ -105,7 +107,23 @@ export function WorldMap() {
         [openPoint],
     )
 
+    // 日本的車站圖示不會送出地點 ID，要自己判斷是否點到車站
+    const lastClick = useRef(0)
+    const openStation = async (position: google.maps.LatLngLiteral) => {
+        const click = lastClick.current
+        const zoomNow = map?.getZoom() ?? 0
+        if (readOnly || zoomNow < STATION_MIN_ZOOM || !inJapan(position)) return
+        const id = await findStationAt(position, zoomNow).catch((e) => {
+            console.error(e)
+            return undefined
+        })
+        // 查詢期間使用者又點了別處，就不要打斷
+        const moved = click !== lastClick.current || new URLSearchParams(window.location.search).has('c')
+        if (id && !moved) void openGooglePlace(id)
+    }
+
     const onClick = (e: MapMouseEvent) => {
+        lastClick.current++
         // 長按放開時 Google 仍會送出一次 click，要忽略
         if (Date.now() - longPressed.current < 900) return
         const poi = e.detail.placeId
@@ -115,6 +133,7 @@ export function WorldMap() {
             return
         }
         if (selectedId) close()
+        if (e.detail.latLng) void openStation(e.detail.latLng)
     }
 
     // 觸控長按＝在這個位置新增（電腦上用右鍵）

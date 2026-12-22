@@ -114,3 +114,26 @@ export function distanceMeters(a: LatLng, b: LatLng): number {
         Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2
     return 2 * 6371000 * Math.asin(Math.sqrt(h))
 }
+
+export const inJapan = ({ lat, lng }: LatLng) => lat > 24 && lat < 46 && lng > 122.5 && lng < 149
+
+const worldPixel = ({ lat, lng }: LatLng, zoom: number) => {
+    const size = 256 * 2 ** zoom
+    const sin = Math.sin((lat * Math.PI) / 180)
+    return { x: (lng / 360 + 0.5) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size }
+}
+
+// 車站圖示以車站座標為中心，站名與各家鐵路的標誌往左右延伸
+export const STATION_HIT = { x: 72, y: 20 }
+
+/** 點擊位置落在哪個車站的圖示上；都沒有則回傳 undefined */
+export function stationAt<T extends { position: LatLng }>(stations: T[], click: LatLng, zoom: number): T | undefined {
+    const at = worldPixel(click, zoom)
+    return stations
+        .map((station) => {
+            const p = worldPixel(station.position, zoom)
+            return { station, off: Math.max(Math.abs(p.x - at.x) / STATION_HIT.x, Math.abs(p.y - at.y) / STATION_HIT.y) }
+        })
+        .filter(({ off }) => off <= 1)
+        .sort((a, b) => a.off - b.off)[0]?.station
+}
