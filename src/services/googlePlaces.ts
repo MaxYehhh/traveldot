@@ -11,6 +11,7 @@ import {
     stationAt,
     type AddressPart,
 } from '@/domain/geo'
+import { mergeStations, stationKeyword } from '@/domain/stationSearch'
 import type { AtlasLocation, Bounds, LatLng } from '@/domain/types'
 import { newId } from './atlasRepo'
 
@@ -47,27 +48,38 @@ const placesLib = () => google.maps.importLibrary('places') as Promise<google.ma
 
 let session: google.maps.places.AutocompleteSessionToken | null = null
 
+const STATION_TYPES = ['train_station', 'subway_station', 'light_rail_station', 'transit_station']
+
 export async function suggest(input: string, bias?: google.maps.LatLngBounds, citiesOnly = false): Promise<Suggestion[]> {
     const { AutocompleteSuggestion, AutocompleteSessionToken } = await placesLib()
-    session ??= new AutocompleteSessionToken()
-    const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
-        input,
-        language: LANGUAGE,
-        sessionToken: session,
-        ...(bias ? { locationBias: bias } : {}),
-        ...(citiesOnly ? { includedPrimaryTypes: ['(cities)'] } : {}),
-    })
-    return suggestions.flatMap(({ placePrediction: p }) =>
-        p
-            ? [{
-                id: p.placeId,
-                title: p.mainText?.text ?? p.text.text,
-                subtitle: p.secondaryText?.text ?? '',
-                types: p.types,
-                toPlace: () => p.toPlace(),
-            }]
-            : [],
-    )
+    const sessionToken = (session ??= new AutocompleteSessionToken())
+    const search = async (text: string, includedPrimaryTypes?: string[]): Promise<Suggestion[]> => {
+        const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
+            input: text,
+            language: LANGUAGE,
+            sessionToken,
+            ...(bias ? { locationBias: bias } : {}),
+            ...(includedPrimaryTypes ? { includedPrimaryTypes } : {}),
+        })
+        return suggestions.flatMap(({ placePrediction: p }) =>
+            p
+                ? [{
+                    id: p.placeId,
+                    title: p.mainText?.text ?? p.text.text,
+                    subtitle: p.secondaryText?.text ?? '',
+                    types: p.types,
+                    toPlace: () => p.toPlace(),
+                }]
+                : [],
+        )
+    }
+    if (citiesOnly) return search(input, ['(cities)'])
+
+    // 搜尋「旭川站」時 Google 只會給附近的飯店，所以另外限定車站類型再找一次
+    const keyword = stationKeyword(input)
+    if (!keyword) return search(input)
+    const [items, stations] = await Promise.all([search(input), search(keyword, STATION_TYPES).catch(() => [])])
+    return mergeStations(keyword, items, stations)
 }
 
 const toBounds = (b?: google.maps.LatLngBounds | null): Bounds | undefined => b?.toJSON()

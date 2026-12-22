@@ -4,6 +4,7 @@ import { alpha2FromNumeric } from '../countries'
 import { formatRange, toDateString } from '../dates'
 import { cityId, locationTypeOf, inJapan, normalizeCityName, resolveRegion, stationAt, type AddressPart } from '../geo'
 import { groupPhotos } from '../photoGroups'
+import { mergeStations, stationKeyword } from '../stationSearch'
 import { selectShared, splitChunks } from '../share'
 import { emptyAtlas, type Atlas, type AtlasLocation, type Entry, type Trip } from '../types'
 
@@ -87,6 +88,29 @@ describe('點選日本車站', () => {
         expect(inJapan({ lat: 18.79, lng: 98.98 })).toBe(false)
         expect(inJapan({ lat: 25.03, lng: 121.56 })).toBe(false)
     })
+})
+
+describe('搜尋車站', () => {
+    const item = (id: string, title: string, ...types: string[]) => ({ id, title, types })
+    it.each([
+        ['旭川站', '旭川'], ['旭川車站', '旭川'], ['旭川駅', '旭川'], ['JR 旭川站', '旭川'], ['花蓮火車站', '花蓮'],
+        ['旭川', null], ['中油加油站', null], ['車站', null], ['旭川站前廣場', null],
+    ])('%s → %s', (input, keyword) => expect(stationKeyword(input)).toBe(keyword))
+
+    it('完全同名的車站排最前面，排除公車站牌', () => {
+        const merged = mergeStations(
+            '旭川',
+            [item('hotel', '旭川站前飯店')],
+            [item('bus', '旭川站', 'bus_stop'), item('other', '旭川四條', 'train_station'), item('jr', '旭川駅', 'train_station')],
+        )
+        expect(merged.map((m) => m.id)).toEqual(['jr', 'hotel'])
+    })
+    it('兩邊都有時不重複，並保留原本的名稱', () => {
+        const merged = mergeStations('京都', [item('hotel', '京都站前飯店'), item('k', '京都站')], [item('k', '京都駅', 'train_station')])
+        expect(merged.map((m) => m.title)).toEqual(['京都站', '京都站前飯店'])
+    })
+    it('找不到同名車站時不影響原本的結果', () =>
+        expect(mergeStations('某某', [item('a', 'A')], [item('x', '別的站', 'train_station')]).map((m) => m.id)).toEqual(['a']))
 })
 
 describe('旅程歸屬', () => {
