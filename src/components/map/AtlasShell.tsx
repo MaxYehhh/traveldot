@@ -45,7 +45,7 @@ function Layout({ banner }: { banner?: React.ReactNode }) {
             </div>
 
             {empty && (
-                <div className="pointer-events-none absolute inset-x-6 bottom-28 z-10 mx-auto max-w-sm animate-rise text-center md:bottom-16">
+                <div className="pointer-events-none absolute inset-x-6 bottom-40 z-10 mx-auto max-w-sm animate-rise text-center md:bottom-16">
                     <div className="rounded-2xl bg-white px-6 py-5 shadow-panel">
                         <p className="font-journal text-xl font-bold">從一間你還記得的店開始</p>
                         <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">在上方搜尋店名，或直接點地圖上的店家。去過的國家和城市會自動亮起來。</p>
