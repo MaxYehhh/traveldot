@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { ProtectedRoute } from '@/components/routing/ProtectedRoute'
+import { MapsRoute } from '@/components/routing/MapsRoute'
 import { PublicOnlyRoute } from '@/components/routing/PublicOnlyRoute'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { MapSkeleton } from '@/components/ui/MapSkeleton'
@@ -22,14 +23,18 @@ export default function App() {
                 <Routes>
                     <Route path="/" element={<Navigate to="/home" replace />} />
                     <Route path="/home" element={<HomePage />} />
-                    <Route path="/s/:token" element={<SharePage />} />
                     <Route element={<PublicOnlyRoute />}>
                         <Route path="/login" element={<LoginPage />} />
                         <Route path="/register" element={<RegisterPage />} />
                     </Route>
                     <Route element={<ProtectedRoute />}>
-                        <Route path="/map" element={<MapPage />} />
                         <Route path="/profile" element={<ProfilePage />} />
+                    </Route>
+                    <Route element={<MapsRoute />}>
+                        <Route path="/s/:token" element={<SharePage />} />
+                        <Route element={<ProtectedRoute />}>
+                            <Route path="/map" element={<MapPage />} />
+                        </Route>
                     </Route>
                     <Route path="*" element={<Navigate to="/home" replace />} />
                 </Routes>

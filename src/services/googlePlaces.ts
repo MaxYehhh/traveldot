@@ -1,3 +1,4 @@
+import { LANGUAGE } from './googleMaps'
 import {
     cityId,
     countryId,
@@ -15,7 +16,6 @@ import { mergeStations, stationKeyword } from '@/domain/stationSearch'
 import type { AtlasLocation, Bounds, LatLng } from '@/domain/types'
 import { newId } from './atlasRepo'
 
-export const LANGUAGE = 'zh-TW'
 
 // 只取必要欄位。評分、照片、營業時間屬於較貴的計費等級，這裡刻意不取。
 const FIELDS = [

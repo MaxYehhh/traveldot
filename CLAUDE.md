@@ -13,7 +13,7 @@ TravelDot 是以地圖為核心的個人旅行記憶庫：點地圖上的國家�
 - 使用者主要用手機下指令，直接在 `dev` 網址上試用，不需要截圖回報。
 - 固定網址：https://traveldot-git-dev-maxs-projects-aa115636.vercel.app
 - 每次更動推送到目前的 session 分支與 `dev`。**合併到 `main` 前一定要先問**，`main` 就是正式網站。
-- **交付前必須自己測過**：部署完成後，用無頭瀏覽器在 `dev` 網址登入，以手機與電腦兩種尺寸操作過這次改動的功能。
+- **交付前必須自己測過**：部署完成後，用無頭瀏覽器在 `dev` 網址登入，以手機與電腦兩種尺寸操作過這次改動的功能。手機要涵蓋 Android 與 iPhone，瀏覽器以 Chrome 為主（iPhone 的 Chrome 使用 WebKit 核心）。
 - 只做使用者要求的事。
 - 這個 repo 是公開的，不可提交任何密碼或金鑰。`.env` 內的值本來就會出現在前端。
 
@@ -51,3 +51,4 @@ React 19、TypeScript、Vite、Tailwind、Zustand、TipTap、Google Maps（`@vis
 - 疊在卡片上面的畫面（清單、對話框、照片）由 `useBackLayers` 對應到瀏覽紀錄，新增這類畫面時要加進 `layersOf`，返回鍵才會正確。
 - 手機樣式用 `touch:`（觸控裝置）與 `short:`（橫拿手機）。它們定義成 plugin variant，不可放進 `screens`，否則 `max-md:` 會失效。
 - iPhone 鍵盤高度在 CSS 變數 `--kb`（`useKeyboardInset`），貼齊底部的面板要用它。
+- 打開速度靠平行下載：`vite.config.ts` 的 `preloadMapPage` 會預載地圖頁程式與 Google 地圖，編輯器（`LazyNote`）與國界資料等地圖畫好才下載。不要讓 `components/map` 直接 import TipTap。

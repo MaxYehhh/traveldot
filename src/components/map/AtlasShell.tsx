@@ -1,5 +1,3 @@
-import { APIProvider } from '@vis.gl/react-google-maps'
-import { LANGUAGE } from '@/services/googlePlaces'
 import { useAtlasNav } from '@/hooks/useAtlasNav'
 import { useBackLayers } from '@/hooks/useBackLayers'
 import { useKeyboardInset } from '@/hooks/useKeyboardInset'
@@ -18,14 +16,6 @@ import { WorldMap } from './WorldMap'
 
 /** 地圖主畫面。自己的地圖與別人分享的地圖共用。 */
 export function AtlasShell({ banner }: { banner?: React.ReactNode }) {
-    return (
-        <APIProvider apiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY} language={LANGUAGE} region="TW">
-            <Layout banner={banner} />
-        </APIProvider>
-    )
-}
-
-function Layout({ banner }: { banner?: React.ReactNode }) {
     const { status, readOnly, atlas } = useAtlasStore()
     const { libraryOpen, tripEditor, shareTarget, importOpen } = useUiStore()
     const { selectedId } = useAtlasNav()

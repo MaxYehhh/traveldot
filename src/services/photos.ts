@@ -18,7 +18,7 @@ async function shrink(file: File, maxSide = MAX_SIDE): Promise<Blob> {
         ctx.fillRect(0, 0, canvas.width, canvas.height)
         ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
         bitmap.close()
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.86))
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82))
         return blob ?? file
     } catch {
         return file
@@ -45,7 +45,18 @@ function send(blob: Blob, folder: string, onProgress?: (ratio: number) => void):
     })
 }
 
+/** 壓縮照片的同時先連上 Cloudinary，壓縮完就能立刻開始傳 */
+function connectEarly() {
+    const link = document.createElement('link')
+    link.rel = 'preconnect'
+    link.href = 'https://api.cloudinary.com'
+    link.crossOrigin = ''
+    document.head.append(link)
+    setTimeout(() => link.remove(), 10_000)
+}
+
 export async function uploadPhoto(uid: string, file: File, onProgress?: (ratio: number) => void) {
+    connectEarly()
     return send(await shrink(file), `traveldot/${uid}`, onProgress)
 }
 

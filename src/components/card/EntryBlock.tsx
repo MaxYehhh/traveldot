@@ -7,9 +7,8 @@ import type { Entry } from '@/domain/types'
 import { useAtlasStore } from '@/stores/atlasStore'
 import { useUiStore } from '@/stores/uiStore'
 import { useUploadStore } from '@/stores/uploadStore'
-import { NoteEditor } from './NoteEditor'
+import { NoteEditor, ReadOnlyNote } from './LazyNote'
 import { PhotoGrid } from './PhotoGrid'
-import { ReadOnlyNote } from './ReadOnlyNote'
 
 interface Props {
     entry: Entry

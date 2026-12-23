@@ -19,6 +19,11 @@ export default function LoginPage() {
         }
     }, [currentUser, navigate, location.search])
 
+    // 趁輸入帳密時先下載地圖頁，登入後就能直接打開
+    useEffect(() => {
+        import('./MapPage').catch(() => undefined)
+    }, [])
+
     // onToggleMode 換為導航到 /register
     const handleToggleMode = () => {
         navigate('/register')

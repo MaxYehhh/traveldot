@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMap } from '@vis.gl/react-google-maps'
 import type { Topology, GeometryCollection } from 'topojson-specification'
 import { alpha2FromNumeric } from '@/domain/countries'
+import { preloadNotes } from '../card/preloadNotes'
 
 interface Props {
     visited: Set<string>
@@ -29,9 +30,15 @@ export function CountryLayer({ visited, onSelect }: Props) {
     const [features, setFeatures] = useState<GeoJSON.Feature[]>([])
     const codes = [...visited].sort().join(',')
 
+    // 國界資料較大：等地圖第一次畫完再下載，不跟地圖搶頻寬
     useEffect(() => {
-        loadShapes().then(setFeatures).catch(console.error)
-    }, [])
+        if (!map) return
+        const first = google.maps.event.addListenerOnce(map, 'tilesloaded', () => {
+            loadShapes().then(setFeatures).catch(console.error)
+            void preloadNotes()
+        })
+        return () => first.remove()
+    }, [map])
 
     useEffect(() => {
         if (!map || !features.length) return
