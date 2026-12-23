@@ -51,4 +51,4 @@ React 19、TypeScript、Vite、Tailwind、Zustand、TipTap、Google Maps（`@vis
 - 疊在卡片上面的畫面（清單、對話框、照片）由 `useBackLayers` 對應到瀏覽紀錄，新增這類畫面時要加進 `layersOf`，返回鍵才會正確。
 - 手機樣式用 `touch:`（觸控裝置）與 `short:`（橫拿手機）。它們定義成 plugin variant，不可放進 `screens`，否則 `max-md:` 會失效。
 - iPhone 鍵盤高度在 CSS 變數 `--kb`（`useKeyboardInset`），貼齊底部的面板要用它。
-- 打開速度靠平行下載：`vite.config.ts` 的 `preloadMapPage` 會預載地圖頁程式與 Google 地圖，編輯器（`LazyNote`）與國界資料等地圖畫好才下載。不要讓 `components/map` 直接 import TipTap。
+- 打開速度靠平行下載：`vite.config.ts` 的 `preloadMapPage` 會預載地圖頁程式與 Google 地圖，編輯器（`LazyNote`）與國界資料等地圖畫好才下載。不要讓 `components/map` 直接 import TipTap，也不要改用 `React.lazy`（編輯器會在等待時銷毀，打開卡片就當掉）。

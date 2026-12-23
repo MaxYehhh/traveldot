@@ -35,7 +35,7 @@ export function CountryLayer({ visited, onSelect }: Props) {
         if (!map) return
         const first = google.maps.event.addListenerOnce(map, 'tilesloaded', () => {
             loadShapes().then(setFeatures).catch(console.error)
-            void preloadNotes()
+            preloadNotes().catch(console.error)
         })
         return () => first.remove()
     }, [map])

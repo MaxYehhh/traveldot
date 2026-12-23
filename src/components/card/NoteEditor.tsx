@@ -147,7 +147,7 @@ export function NoteEditor({ value, placeholder, autoFocus, onChange, onAddPhoto
 
     // 其他裝置更新了內容，而這裡沒有正在編輯時才套用
     useEffect(() => {
-        if (!editor || editor.isFocused || pending.current !== null) return
+        if (!editor || editor.isDestroyed || editor.isFocused || pending.current !== null) return
         const current = editor.isEmpty ? '' : editor.getHTML()
         if (current !== value) editor.commands.setContent(value, { emitUpdate: false })
     }, [editor, value])
