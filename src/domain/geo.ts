@@ -137,3 +137,10 @@ export function stationAt<T extends { position: LatLng }>(stations: T[], click: 
         .filter(({ off }) => off <= 1)
         .sort((a, b) => a.off - b.off)[0]?.station
 }
+
+/** 有 Google 地點 ID 就開啟該店家的頁面，否則（城市、國家、自己標的點）開啟座標 */
+export function googleMapsUrl({ name, lat, lng, googlePlaceId }: LatLng & { name: string; googlePlaceId?: string }) {
+    const params = new URLSearchParams({ api: '1', query: googlePlaceId && name ? name : `${lat},${lng}` })
+    if (googlePlaceId) params.set('query_place_id', googlePlaceId)
+    return `https://www.google.com/maps/search/?${params}`
+}

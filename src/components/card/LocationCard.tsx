@@ -3,6 +3,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Building2, ChevronRight, ExternalLink, Luggage, Maximize2, Minimize2, MoreHorizontal, PenLine, Plus, Share, Trash2, X } from 'lucide-react'
 import { groupByTrip, hasText, pathOf, plainText } from '@/domain/atlas'
 import { formatRange } from '@/domain/dates'
+import { googleMapsUrl } from '@/domain/geo'
 import type { AtlasLocation } from '@/domain/types'
 import { useAtlasIndex } from '@/hooks/useAtlasIndex'
 import { buildEntry, useAtlasNav } from '@/hooks/useAtlasNav'
@@ -32,6 +33,7 @@ export function LocationCard({ location, isDraft }: { location: AtlasLocation; i
     const saved = index.entriesOf.get(location.id) ?? []
     const entries = isDraft && draft ? [draft.entry] : saved
     const groups = groupByTrip(entries, atlas.trips)
+    const about = [location.category, location.address].filter(Boolean).join('・')
 
     const ensureSaved = () => {
         const { atlas: now } = useAtlasStore.getState()
@@ -64,35 +66,24 @@ export function LocationCard({ location, isDraft }: { location: AtlasLocation; i
                             <Share size={18} />
                         </button>
                     )}
-                    {!isDraft && (
+                    {!readOnly && !isDraft && (
                         <DropdownMenu.Root>
                             <DropdownMenu.Trigger className="icon-btn" aria-label="更多選項"><MoreHorizontal size={18} /></DropdownMenu.Trigger>
                             <DropdownMenu.Portal>
                                 <DropdownMenu.Content className="menu" align="end" sideOffset={4}>
-                                    <DropdownMenu.Item className="menu-item" asChild>
-                                        <a
-                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.googlePlaceId ? location.name : `${location.lat},${location.lng}`)}${location.googlePlaceId ? `&query_place_id=${location.googlePlaceId}` : ''}`}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                        >
-                                            <ExternalLink size={16} />在 Google Maps 開啟
-                                        </a>
-                                    </DropdownMenu.Item>
-                                    {!readOnly && location.type === 'place' && (
+                                    {location.type === 'place' && (
                                         <DropdownMenu.Item className="menu-item" onSelect={() => setCityPicker(true)}><Building2 size={16} />更改所屬城市</DropdownMenu.Item>
                                     )}
-                                    {!readOnly && (
-                                        <DropdownMenu.Item
-                                            className="menu-item text-coral-deep"
-                                            onSelect={() => {
-                                                removeLocation(location.id)
-                                                close()
-                                            }}
-                                        >
-                                            <Trash2 size={16} />
-                                            {children.length ? `刪除，包含底下 ${children.length} 個${location.type === 'country' ? '城市' : '地點'}` : `刪除這個${location.type === 'place' ? '地點' : location.type === 'city' ? '城市' : '國家'}`}
-                                        </DropdownMenu.Item>
-                                    )}
+                                    <DropdownMenu.Item
+                                        className="menu-item text-coral-deep"
+                                        onSelect={() => {
+                                            removeLocation(location.id)
+                                            close()
+                                        }}
+                                    >
+                                        <Trash2 size={16} />
+                                        {children.length ? `刪除，包含底下 ${children.length} 個${location.type === 'country' ? '城市' : '地點'}` : `刪除這個${location.type === 'place' ? '地點' : location.type === 'city' ? '城市' : '國家'}`}
+                                    </DropdownMenu.Item>
                                 </DropdownMenu.Content>
                             </DropdownMenu.Portal>
                         </DropdownMenu.Root>
@@ -114,11 +105,18 @@ export function LocationCard({ location, isDraft }: { location: AtlasLocation; i
                         } else renameLocation(location.id, name)
                     }}
                 />
-                {(location.category || location.address) && (
-                    <p className="mt-0.5 truncate text-[13px] text-ink-soft" title={location.address}>
-                        {[location.category, location.address].filter(Boolean).join('・')}
-                    </p>
-                )}
+                <div className="flex items-center gap-2">
+                    {about && <p className="min-w-0 flex-1 truncate text-[13px] text-ink-soft" title={location.address}>{about}</p>}
+                    <a
+                        className={cn('chip shrink-0', about ? '-mr-2.5' : '-ml-2.5')}
+                        href={googleMapsUrl(location)}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="在 Google Maps 開啟"
+                    >
+                        Google Maps<ExternalLink size={14} />
+                    </a>
+                </div>
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8" data-card-body>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildIndex, collectRemoval, groupByTrip, hasText, matchTrip, NO_FILTER, pathOf, plainText } from '../atlas'
 import { alpha2FromNumeric } from '../countries'
 import { formatRange, toDateString } from '../dates'
-import { cityId, locationTypeOf, inJapan, normalizeCityName, resolveRegion, stationAt, type AddressPart } from '../geo'
+import { cityId, googleMapsUrl, locationTypeOf, inJapan, normalizeCityName, resolveRegion, stationAt, type AddressPart } from '../geo'
 import { groupPhotos } from '../photoGroups'
 import { mergeStations, stationKeyword } from '../stationSearch'
 import { selectShared, splitChunks } from '../share'
@@ -88,6 +88,14 @@ describe('點選日本車站', () => {
         expect(inJapan({ lat: 18.79, lng: 98.98 })).toBe(false)
         expect(inJapan({ lat: 25.03, lng: 121.56 })).toBe(false)
     })
+})
+
+describe('Google Maps 連結', () => {
+    const query = (url: string) => Object.fromEntries(new URL(url).searchParams)
+    it('店家用名稱加地點 ID', () =>
+        expect(query(googleMapsUrl({ name: 'A&B 麵店', lat: 1, lng: 2, googlePlaceId: 'ChIJ_x' }))).toEqual({ api: '1', query: 'A&B 麵店', query_place_id: 'ChIJ_x' }))
+    it('沒有地點 ID 時用座標', () =>
+        expect(query(googleMapsUrl({ name: '清邁', lat: 18.79, lng: 98.98 }))).toEqual({ api: '1', query: '18.79,98.98' }))
 })
 
 describe('搜尋車站', () => {
