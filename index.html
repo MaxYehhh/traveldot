@@ -2,6 +2,23 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // 網站換版的瞬間，或舊頁面還開著時，可能抓不到程式檔：自動重新載入，最多四次，間隔逐漸拉長
+      window.recoverLoad = function () {
+        if (!navigator.onLine) return false
+        var now = Date.now(), log = []
+        try { log = JSON.parse(sessionStorage.getItem('reloads') || '[]').filter(function (t) { return now - t < 60000 }) } catch (e) { return false }
+        if (log.length >= 4 || window.recovering) return false
+        window.recovering = true
+        sessionStorage.setItem('reloads', JSON.stringify(log.concat(now)))
+        setTimeout(function () { location.reload() }, log.length * 1500)
+        return true
+      }
+      addEventListener('error', function (e) {
+        var el = e.target
+        if (el && (el.tagName === 'SCRIPT' || el.rel === 'stylesheet') && /\/assets\//.test(el.src || el.href)) window.recoverLoad()
+      }, true)
+    </script>
     <title>TravelDot — 把旅行的回憶放回它發生的地方</title>
     <meta name="description" content="以地圖記錄去過的每個國家、城市、景點和店家。點一下寫下感想與照片，多年後再點一下就能想起來。" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />

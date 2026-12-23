@@ -15,3 +15,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
     readonly env: ImportMetaEnv
 }
+
+interface Window {
+    /** 定義在 index.html：重新載入以取得新版程式，回傳是否會重試 */
+    recoverLoad?: () => boolean
+}

@@ -4,13 +4,9 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 
-// 部署新版後，還開著的舊頁面會抓不到已經換掉的程式檔：自動重新載入一次取得新版
+// 分頁程式抓不到時（多半是網站剛換版）也用 index.html 裡的方式重新載入
 window.addEventListener('vite:preloadError', (event) => {
-  const key = 'reloaded-for-update'
-  if (Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 30_000) return
-  event.preventDefault()
-  sessionStorage.setItem(key, String(Date.now()))
-  window.location.reload()
+  if (window.recoverLoad?.()) event.preventDefault()
 })
 
 createRoot(document.getElementById('root')!).render(
