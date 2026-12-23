@@ -1,6 +1,8 @@
 import { APIProvider } from '@vis.gl/react-google-maps'
 import { LANGUAGE } from '@/services/googlePlaces'
 import { useAtlasNav } from '@/hooks/useAtlasNav'
+import { useBackLayers } from '@/hooks/useBackLayers'
+import { useKeyboardInset } from '@/hooks/useKeyboardInset'
 import { useAtlasStore } from '@/stores/atlasStore'
 import { useUiStore } from '@/stores/uiStore'
 import { CardPanel } from '../card/CardPanel'
@@ -27,6 +29,8 @@ function Layout({ banner }: { banner?: React.ReactNode }) {
     const { status, readOnly, atlas } = useAtlasStore()
     const { libraryOpen, tripEditor, shareTarget, importOpen } = useUiStore()
     const { selectedId } = useAtlasNav()
+    useBackLayers()
+    useKeyboardInset()
     const empty = status === 'ready' && !readOnly && !Object.keys(atlas.locations).length && !selectedId
 
     return (

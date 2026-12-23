@@ -48,3 +48,6 @@ React 19、TypeScript、Vite、Tailwind、Zustand、TipTap、Google Maps（`@vis
 - 修改 `firestore.rules` 後不會自動生效，要由使用者在 Firebase Console 發布。
 - 向 Google 只取必要欄位，評分與照片屬於較貴的計費等級。
 - Google 的網頁地圖不開放點選**日本的車站圖示**（其他國家可以），由 `findStationAt` 依點擊位置查詢附近車站補上，查過的範圍會快取。
+- 疊在卡片上面的畫面（清單、對話框、照片）由 `useBackLayers` 對應到瀏覽紀錄，新增這類畫面時要加進 `layersOf`，返回鍵才會正確。
+- 手機樣式用 `touch:`（觸控裝置）與 `short:`（橫拿手機）。它們定義成 plugin variant，不可放進 `screens`，否則 `max-md:` 會失效。
+- iPhone 鍵盤高度在 CSS 變數 `--kb`（`useKeyboardInset`），貼齊底部的面板要用它。

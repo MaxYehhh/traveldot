@@ -176,7 +176,7 @@ function GroupRow({ row, onChange }: { row: Row; onChange: (patch: Partial<Row>)
             key={c.key}
             aria-pressed={row.choice?.key === c.key}
             onClick={() => pick(c)}
-            className={cn('max-w-full truncate rounded-lg border px-3 py-1.5 text-[13px] hover:bg-mist', row.choice?.key === c.key && 'border-ink bg-ink text-white hover:bg-ink')}
+            className={cn('max-w-full truncate rounded-lg border px-3 py-1.5 text-[13px] hover:bg-mist touch:min-h-10', row.choice?.key === c.key && 'border-ink bg-ink text-white hover:bg-ink')}
         >
             {c.label}
         </button>
@@ -185,7 +185,7 @@ function GroupRow({ row, onChange }: { row: Row; onChange: (patch: Partial<Row>)
     return (
         <li className={cn('py-4 first:pt-1', !row.include && 'opacity-45')}>
             <div className="flex items-center gap-2">
-                <input type="date" aria-label="日期" className="-ml-1 rounded-lg px-1 py-1 text-sm hover:bg-mist" value={row.date} onChange={(e) => onChange({ date: e.target.value })} />
+                <input type="date" aria-label="日期" className="-ml-1 rounded-lg px-1 py-1 text-sm hover:bg-mist touch:h-10" value={row.date} onChange={(e) => onChange({ date: e.target.value })} />
                 <span className="text-[13px] text-ink-soft">{group.items.length} 張照片</span>
                 <button className="chip ml-auto" onClick={() => onChange({ include: !row.include })}>{row.include ? '略過這組' : '加回來'}</button>
             </div>

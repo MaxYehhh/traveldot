@@ -7,7 +7,10 @@ import { useUiStore } from '@/stores/uiStore'
 export function freePadding(cardOpen: boolean): google.maps.Padding {
     const { libraryOpen, cardWide } = useUiStore.getState()
     if (isMobile()) {
-        return { top: 130, left: 36, right: 36, bottom: cardOpen ? Math.round(window.innerHeight * 0.55) + 24 : 100 }
+        // 手機橫拿時高度很小，留白不能超過畫面
+        const height = window.innerHeight
+        if (height < 480) return { top: 20, left: 36, right: 36, bottom: 40 }
+        return { top: 130, left: 36, right: 36, bottom: cardOpen ? Math.round(height * 0.55) + 24 : 100 }
     }
     return {
         top: 110,

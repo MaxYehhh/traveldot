@@ -44,13 +44,13 @@ export function LocationCard({ location, isDraft }: { location: AtlasLocation; i
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            <header className="shrink-0 px-5 pb-3 md:pt-4">
+            <header className="shrink-0 px-5 pb-3 max-md:touch-none md:pt-4 touch:pb-1">
                 <div className="-mr-2 flex items-center gap-1">
                     <nav aria-label="所在位置" className="-ml-1.5 flex min-w-0 flex-1 items-center text-[13px] text-ink-soft">
                         {parents.map((p) => (
                             <span key={p.id} className={cn('flex items-center', p.type === 'country' ? 'shrink-0' : 'min-w-0')}>
                                 <button
-                                    className="truncate rounded-md px-1.5 py-1 hover:bg-mist hover:text-ink disabled:pointer-events-none"
+                                    className="truncate rounded-md px-1.5 py-1 touch:min-w-10 touch:py-2.5 hover:bg-mist hover:text-ink disabled:pointer-events-none"
                                     disabled={!atlas.locations[p.id]}
                                     onClick={() => openLocation(p.id)}
                                 >

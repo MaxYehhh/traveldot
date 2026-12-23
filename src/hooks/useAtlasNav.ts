@@ -48,18 +48,34 @@ export function useAtlasNav() {
     const selectedId = params.get('c')
 
     const select = useCallback(
-        (id: string | null) => {
+        (id: string | null): Promise<void> => {
             const current = new URLSearchParams(window.location.search).get('c')
-            if (current === id) return
-            navigate(id ? `${pathname}?c=${encodeURIComponent(id)}` : pathname, { replace: !!current })
+            if (current === id) return Promise.resolve()
+            const state = window.history.state?.usr
+            if (id) {
+                // 已經開著卡片，或是從清單點進來時，取代目前這一筆，返回鍵才會直接回到地圖
+                const replace = !!current || !!state?.layer
+                navigate(`${pathname}?c=${encodeURIComponent(id)}`, { replace, state: { card: current ? state?.card : true } })
+                return Promise.resolve()
+            }
+            if (!state?.card) {
+                navigate(pathname, { replace: true })
+                return Promise.resolve()
+            }
+            // 卡片是從地圖打開的：退回去，不要在瀏覽紀錄留下多餘的一筆
+            const done = new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
+            navigate(-1)
+            return done
         },
         [navigate, pathname],
     )
 
     const show = useCallback(
         (location: AtlasLocation) => {
-            useUiStore.getState().set({ sheet: 'half' })
-            select(location.id)
+            // 平板放不下清單和卡片，打開卡片時把清單收起來
+            const crowded = window.innerWidth < 1100
+            useUiStore.getState().set({ sheet: 'half', ...(crowded ? { libraryOpen: false } : {}) })
+            void select(location.id)
             if (map) focusLocation(map, location)
         },
         [map, select],

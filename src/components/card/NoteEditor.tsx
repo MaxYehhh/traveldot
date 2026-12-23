@@ -4,7 +4,7 @@ import { BubbleMenu } from '@tiptap/react/menus'
 import Placeholder from '@tiptap/extension-placeholder'
 import StarterKit from '@tiptap/starter-kit'
 import { Bold, Heading2, ImagePlus, Italic, List, ListOrdered, Minus, Strikethrough, TextQuote, type LucideIcon } from 'lucide-react'
-import { useIsMobile } from '@/hooks/useIsMobile'
+import { isMobile, useIsMobile } from '@/hooks/useIsMobile'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -38,6 +38,7 @@ const matches = (query: string) =>
     [PHOTO, ...BLOCKS].filter((b) => (b.label + b.keys).toLowerCase().includes(query.toLowerCase()))
 
 const SAVE_DELAY = 500
+const KEEP_CLEAR = { top: 8, right: 0, bottom: 104, left: 0 }
 
 export function NoteEditor({ value, placeholder, autoFocus, onChange, onAddPhotos, onPasteFiles, onFocus }: Props) {
     const mobile = useIsMobile()
@@ -77,6 +78,8 @@ export function NoteEditor({ value, placeholder, autoFocus, onChange, onAddPhoto
         content: value,
         autofocus: autoFocus ? 'end' : false,
         editorProps: {
+            // 手機的格式工具列貼在底部，捲動時要留出它的高度，游標那行才不會被擋住
+            ...(isMobile() ? { scrollMargin: KEEP_CLEAR, scrollThreshold: KEEP_CLEAR } : {}),
             attributes: { 'aria-label': '紀錄內容' },
             handlePaste: (_view, event) => {
                 const files = [...(event.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'))
@@ -149,6 +152,15 @@ export function NoteEditor({ value, placeholder, autoFocus, onChange, onAddPhoto
         if (current !== value) editor.commands.setContent(value, { emitUpdate: false })
     }, [editor, value])
 
+    // 鍵盤彈出後可視範圍變小，把游標捲回看得到的地方
+    useEffect(() => {
+        const view = window.visualViewport
+        if (!mobile || !focused || !editor || !view) return
+        const reveal = () => requestAnimationFrame(() => editor.isFocused && editor.commands.scrollIntoView())
+        view.addEventListener('resize', reveal)
+        return () => view.removeEventListener('resize', reveal)
+    }, [mobile, focused, editor])
+
     const active = useEditorState({
         editor,
         selector: ({ editor: e }) => ({
@@ -170,7 +182,7 @@ export function NoteEditor({ value, placeholder, autoFocus, onChange, onAddPhoto
             aria-pressed={on}
             onPointerDown={(e) => e.preventDefault()}
             onClick={run}
-            className={cn('icon-btn h-9 w-9 rounded-lg', on && 'bg-mist text-coral-deep')}
+            className={cn('icon-btn h-9 w-9 rounded-lg touch:h-10 touch:w-10', on && 'bg-mist text-coral-deep')}
         >
             <Icon size={17} />
         </button>
@@ -211,7 +223,7 @@ export function NoteEditor({ value, placeholder, autoFocus, onChange, onAddPhoto
                 </div>
             )}
             {mobile && focused && (
-                <div className="sticky bottom-2 z-10 mt-2 flex w-fit gap-0.5 rounded-xl border bg-white p-0.5 shadow-float">
+                <div className="sticky -bottom-6 z-10 mt-2 flex w-fit gap-0.5 rounded-xl border bg-white p-0.5 shadow-float">
                     {tool('加照片', ImagePlus, false, onAddPhotos)}
                     {tools}
                 </div>

@@ -83,12 +83,13 @@ function Tile({ photo, className, large, editable, onOpen, onRemove }: {
             >
                 <img src={sized(photo.url, large ? 960 : 360)} alt="" draggable={false} loading="lazy" className="h-full w-full object-cover" />
             </button>
+            {/* 觸控裝置改在放大後刪除，避免誤觸 */}
             {editable && (
                 <button
                     type="button"
                     aria-label="移除照片"
                     onClick={onRemove}
-                    className="absolute right-1.5 top-1.5 hidden h-7 w-7 items-center justify-center rounded-lg bg-ink/70 text-white group-hover:flex focus-visible:flex"
+                    className="absolute right-1.5 top-1.5 hidden h-7 w-7 items-center justify-center rounded-lg bg-ink/70 text-white focus-visible:flex group-hover:flex touch:!hidden"
                 >
                     <X size={15} />
                 </button>

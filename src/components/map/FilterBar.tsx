@@ -13,7 +13,7 @@ export function FilterBar() {
     const years = [...new Set(Object.values(entries).flatMap((e) => yearOf(e.date) ?? []))].sort().reverse()
     if (!tripList.length && years.length < 2) return null
 
-    const pill = 'flex h-9 items-center gap-1.5 rounded-xl bg-white pl-3 pr-2.5 text-[13px] shadow-float'
+    const pill = 'flex h-9 touch:h-10 items-center gap-1.5 rounded-xl bg-white pl-3 pr-2.5 text-[13px] shadow-float'
     const menu = (label: string, icon: React.ReactNode, value: string | null, options: { id: string; label: string }[], onChange: (id: string | null) => void) => (
         <div className={cn(pill, 'min-w-0', value && 'bg-ink pr-0 text-white')}>
             <DropdownMenu.Root>

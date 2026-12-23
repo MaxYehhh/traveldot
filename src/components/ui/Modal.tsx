@@ -22,7 +22,7 @@ export function Modal({ title, description, onClose, children, footer, wide }: P
                     {...(description ? {} : { 'aria-describedby': undefined })}
                     className={cn(
                         'fixed z-50 flex animate-rise flex-col bg-white shadow-panel focus:outline-none',
-                        'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-2xl',
+                        'inset-x-0 bottom-[var(--kb)] max-h-[calc(92dvh-var(--kb))] rounded-t-2xl',
                         'md:inset-0 md:m-auto md:h-fit md:max-h-[86vh] md:rounded-2xl',
                         wide ? 'md:max-w-2xl' : 'md:max-w-md',
                     )}

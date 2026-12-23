@@ -19,9 +19,13 @@ const app = initializeApp({
 // 只用帳號密碼登入，所以不用 getAuth()：它在手機上會先等 Google 彈出登入的元件載入，網路不穩時整頁會卡住
 export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
 
+// Safari 核心（包含 iPhone 上所有瀏覽器）遇到會緩衝串流的網路時，預設連線方式要等約 30 秒才會退回備援
+const isWebKit = navigator.vendor.startsWith('Apple')
+
 // 本機快取：離線時仍可瀏覽與編輯，恢復連線後自動同步
 export const db = initializeFirestore(app, {
     ignoreUndefinedProperties: true,
+    ...(isWebKit ? { experimentalForceLongPolling: true } : {}),
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 })
 

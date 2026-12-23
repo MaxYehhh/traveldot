@@ -73,8 +73,8 @@ export function EntryBlock({ entry, placeholder, ensureSaved, onFocus }: Props) 
             }}
         >
             <div className="-mx-2.5 flex items-center gap-0.5">
-                <div className="relative">
-                    <button type="button" className="chip" onClick={() => dateInput.current?.showPicker?.()}>
+                <div className="relative shrink-0">
+                    <button type="button" className="chip whitespace-nowrap" onClick={() => dateInput.current?.showPicker?.()}>
                         <CalendarDays size={15} className="shrink-0" />
                         {formatDate(entry.date)}
                     </button>

@@ -109,7 +109,7 @@ export function WorldMap() {
 
     // 日本的車站圖示不會送出地點 ID，要自己判斷是否點到車站
     const lastClick = useRef(0)
-    const openStation = async (position: google.maps.LatLngLiteral) => {
+    const openStation = async (position: google.maps.LatLngLiteral, closing?: Promise<void>) => {
         const click = lastClick.current
         const zoomNow = map?.getZoom() ?? 0
         if (readOnly || zoomNow < STATION_MIN_ZOOM || !inJapan(position)) return
@@ -117,6 +117,7 @@ export function WorldMap() {
             console.error(e)
             return undefined
         })
+        await closing
         // 查詢期間使用者又點了別處，就不要打斷
         const moved = click !== lastClick.current || new URLSearchParams(window.location.search).has('c')
         if (id && !moved) void openGooglePlace(id)
@@ -132,8 +133,8 @@ export function WorldMap() {
             if (!readOnly) void openGooglePlace(poi)
             return
         }
-        if (selectedId) close()
-        if (e.detail.latLng) void openStation(e.detail.latLng)
+        const closing = selectedId ? close() : undefined
+        if (e.detail.latLng) void openStation(e.detail.latLng, closing)
     }
 
     // 觸控長按＝在這個位置新增（電腦上用右鍵）

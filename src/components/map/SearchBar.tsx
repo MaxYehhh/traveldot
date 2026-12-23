@@ -129,7 +129,7 @@ export function SearchBar() {
             </div>
 
             {showList && (options.length > 0 || !loading) && (
-                <ul id="search-results" role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 max-h-[60vh] overflow-y-auto rounded-2xl bg-white p-1.5 shadow-panel">
+                <ul id="search-results" role="listbox" className="absolute inset-x-0 top-full z-30 mt-2 max-h-[min(60vh,calc(100dvh-var(--kb)-5.5rem))] overflow-y-auto overscroll-contain rounded-2xl bg-white p-1.5 shadow-panel">
                     {options.map((o, i) => (
                         <li key={o.key} role="option" aria-selected={i === active}>
                             <button

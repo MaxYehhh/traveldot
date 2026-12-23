@@ -13,6 +13,9 @@
     --coral: #ee5f4b;
     --coral-deep: #c9412e;
     --coral-soft: #fdece8;
+    /* 手機鍵盤蓋住的高度與畫面推移量，見 useKeyboardInset */
+    --kb: 0px;
+    --vt: 0px;
   }
 
   * {
@@ -60,10 +63,10 @@
     @apply btn border bg-white text-ink hover:bg-mist;
   }
   .icon-btn {
-    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-mist hover:text-ink;
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-mist hover:text-ink active:bg-mist;
   }
   .chip {
-    @apply inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ink-soft transition-colors hover:bg-mist hover:text-ink;
+    @apply inline-flex h-8 max-w-full items-center justify-center gap-1.5 rounded-lg px-2.5 text-[13px] text-ink-soft transition-colors hover:bg-mist hover:text-ink active:bg-mist touch:h-10 touch:min-w-10 touch:px-2;
   }
   .field {
     @apply h-11 w-full rounded-xl border bg-white px-3.5 text-[15px] text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none;

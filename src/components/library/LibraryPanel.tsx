@@ -17,20 +17,22 @@ import { cn } from '@/lib/utils'
 import logo from '@/assets/logo_sidebar.png'
 
 export function LibraryPanel() {
-    const { atlas, readOnly, shared } = useAtlasStore()
+    const { atlas, readOnly, shared, status } = useAtlasStore()
     const { libraryOpen, set } = useUiStore()
     const navigate = useNavigate()
     const [tab, setTab] = useState<'trips' | 'places'>('trips')
     if (!libraryOpen) return null
 
     const locations = Object.values(atlas.locations)
+    // 還沒讀完時不能說「沒有回憶」，會讓人以為資料不見了
+    const loading = status !== 'ready' && !locations.length
     const count = (type: AtlasLocation['type']) => locations.filter((l) => l.type === type).length
     const footer = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink-soft hover:bg-mist hover:text-ink'
 
     return (
         <aside
             aria-label="回憶清單"
-            className="fixed inset-0 z-40 flex animate-rise flex-col bg-white md:absolute md:inset-auto md:bottom-3 md:left-3 md:top-3 md:z-20 md:w-[336px] md:rounded-2xl md:shadow-panel"
+            className="fixed inset-0 z-40 flex animate-rise flex-col bg-white md:absolute md:inset-auto md:bottom-3 md:left-3 md:top-3 md:z-20 md:w-[336px] md:rounded-2xl md:shadow-panel short:overflow-y-auto"
         >
             <div className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
                 <img src={logo} alt="TravelDot" className="h-8" />
@@ -42,6 +44,8 @@ export function LibraryPanel() {
                     <>
                         {shared ? '這裡有' : '你去過'} <b className="text-coral-deep">{count('country')}</b> 個國家、<b className="text-coral-deep">{count('city')}</b> 座城市，記下了 <b className="text-coral-deep">{count('place')}</b> 個地點。
                     </>
+                ) : loading ? (
+                    <span className="text-ink-soft">{status === 'error' ? '讀取回憶時發生問題，請重新整理頁面。' : '正在讀取你的回憶…'}</span>
                 ) : (
                     '還沒有任何回憶。搜尋一間你還記得的店，從那裡開始。'
                 )}
@@ -54,14 +58,14 @@ export function LibraryPanel() {
                         role="tab"
                         aria-selected={tab === t}
                         onClick={() => setTab(t)}
-                        className={cn('-mb-px border-b-2 border-transparent pb-2 text-ink-soft', tab === t && 'border-coral font-medium text-ink')}
+                        className={cn('-mb-px border-b-2 border-transparent pb-2 text-ink-soft touch:min-w-10 touch:pt-2.5', tab === t && 'border-coral font-medium text-ink')}
                     >
                         {t === 'trips' ? '旅程' : '地方'}
                     </button>
                 ))}
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">{tab === 'trips' ? <Trips /> : <Places />}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 short:flex-none short:overflow-visible">{!loading && (tab === 'trips' ? <Trips /> : <Places />)}</div>
 
             {!readOnly && (
                 <div className="border-t p-2 pb-[max(.5rem,env(safe-area-inset-bottom))]">
@@ -171,11 +175,11 @@ function Places() {
             <li key={l.id}>
                 <div className={cn('flex items-center rounded-lg hover:bg-mist', selectedId === l.id && 'bg-coral-soft hover:bg-coral-soft')} style={{ paddingLeft: depth * 14 }}>
                     {children.length ? (
-                        <button className="flex h-10 w-8 shrink-0 items-center justify-center text-ink-faint" aria-label={expanded ? `收合${l.name}` : `展開${l.name}`} aria-expanded={expanded} onClick={() => toggle(l.id)}>
+                        <button className="flex h-10 w-8 shrink-0 items-center justify-center text-ink-faint touch:w-10" aria-label={expanded ? `收合${l.name}` : `展開${l.name}`} aria-expanded={expanded} onClick={() => toggle(l.id)}>
                             <ChevronRight size={16} className={cn('transition-transform', expanded && 'rotate-90')} />
                         </button>
                     ) : (
-                        <span className="flex h-10 w-8 shrink-0 items-center justify-center"><span className="h-1.5 w-1.5 rounded-full bg-coral" /></span>
+                        <span className="flex h-10 w-8 shrink-0 items-center touch:w-10 justify-center"><span className="h-1.5 w-1.5 rounded-full bg-coral" /></span>
                     )}
                     <button className={cn('min-w-0 flex-1 truncate py-2 pr-2 text-left text-sm', l.type === 'country' && 'font-medium')} onClick={() => open(l.id)}>{l.name}</button>
                     {l.type !== 'place' && <span className="pr-3 text-xs tabular-nums text-ink-faint">{index.placeCount.get(l.id) ?? 0}</span>}

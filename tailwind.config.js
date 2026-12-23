@@ -1,4 +1,5 @@
 import typography from '@tailwindcss/typography'
+import plugin from 'tailwindcss/plugin'
 
 /** @type {import('tailwindcss').Config} */
 // 讓 CSS 變數顏色也能搭配透明度（例如 bg-ink/40）
@@ -6,6 +7,8 @@ const tone = (name) => `color-mix(in srgb, var(${name}) calc(<alpha-value> * 100
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // 觸控裝置點過之後不要殘留 hover 樣式
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {
@@ -25,5 +28,12 @@ export default {
       },
     },
   },
-  plugins: [typography],
+  plugins: [
+    typography,
+    // 不能放在 screens：raw 條件會讓 max-md: 這類規則全部失效
+    plugin(({ addVariant }) => {
+      addVariant('touch', '@media (pointer: coarse)')
+      addVariant('short', '@media (max-height: 480px)')
+    }),
+  ],
 }
