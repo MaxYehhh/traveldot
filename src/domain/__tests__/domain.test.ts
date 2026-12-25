@@ -3,6 +3,7 @@ import { buildIndex, collectRemoval, groupByTrip, hasText, matchTrip, NO_FILTER,
 import { alpha2FromNumeric } from '../countries'
 import { formatRange, toDateString } from '../dates'
 import { cityId, googleMapsUrl, locationTypeOf, inJapan, normalizeCityName, resolveRegion, stationAt, type AddressPart } from '../geo'
+import { buildExport } from '../export'
 import { groupPhotos } from '../photoGroups'
 import { mergeStations, stationKeyword } from '../stationSearch'
 import { selectShared, splitChunks } from '../share'
@@ -219,5 +220,21 @@ describe('文字與日期', () => {
     it('期間顯示', () => {
         expect(formatRange('2024-03-01', '2024-03-10')).toBe('2024/3/1–10')
         expect(formatRange('2023-12-28', '2024-01-02')).toBe('2023/12/28–2024/1/2')
+    })
+})
+
+describe('匯出資料', () => {
+    it('每一筆地點、紀錄、旅程都在檔案裡，筆數一致，且不含分享連結', () => {
+        const atlas = sample()
+        // 找不到地點的紀錄在畫面上看不到，但仍是帳號裡的資料，不能漏掉
+        atlas.entries.orphan = entry('orphan', 'missing', null)
+        atlas.shares.s1 = { id: 's1', kind: 'share', target: { scope: 'all' }, title: '全部', createdAt: 0 }
+        const data = JSON.parse(JSON.stringify(buildExport(atlas, new Date(0))))
+        expect(data.counts).toEqual({ locations: 6, entries: 5, trips: 2 })
+        expect(data.locations).toEqual(Object.values(atlas.locations))
+        expect(data.entries).toEqual(Object.values(atlas.entries))
+        expect(data.trips).toEqual(Object.values(atlas.trips))
+        expect(data.entries.find((e: Entry) => e.id === 'e2').photos[0].url).toBe('noodle.jpg')
+        expect(JSON.stringify(data)).not.toContain('"share"')
     })
 })

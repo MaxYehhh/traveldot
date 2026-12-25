@@ -1,9 +1,13 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ArrowLeft, Camera, Loader2, LogOut } from 'lucide-react'
+import { ArrowLeft, Camera, Download, Loader2, LogOut } from 'lucide-react'
 import { getUserLabel, getUsername } from '@/lib/authIdentifier'
+import { today } from '@/domain/dates'
+import { buildExport } from '@/domain/export'
+import { fetchAtlas } from '@/services/atlasRepo'
 import { sized, uploadAvatar } from '@/services/photos'
+import { saveFile } from '@/services/saveFile'
 import { useAuthStore } from '@/stores/authStore'
 
 export default function ProfilePage() {
@@ -12,7 +16,7 @@ export default function ProfilePage() {
     const [name, setName] = useState(currentUser?.displayName ?? '')
     const [savedName, setSavedName] = useState(name)
     const [avatar, setAvatar] = useState(currentUser?.photoURL ?? null)
-    const [busy, setBusy] = useState<'avatar' | 'name' | null>(null)
+    const [busy, setBusy] = useState<'avatar' | 'name' | 'export' | null>(null)
     const input = useRef<HTMLInputElement>(null)
     if (!currentUser) return null
 
@@ -42,6 +46,36 @@ export default function ProfilePage() {
             await updateUserProfile({ displayName: name.trim() })
             setSavedName(name.trim())
         }, '名稱已更新')
+    }
+
+    const save = async (file: File, done: string) => {
+        const result = await saveFile(file)
+        if (result === 'saved') toast.success(done)
+        else if (result === 'needs-tap') {
+            toast('檔案準備好了', {
+                action: { label: '儲存檔案', onClick: () => void save(file, done).catch(exportFailed) },
+                duration: Infinity,
+            })
+        }
+    }
+
+    const exportFailed = (e: unknown) => {
+        console.error(e)
+        toast.error('匯出失敗，請確認網路後再試一次')
+    }
+
+    const exportData = async () => {
+        setBusy('export')
+        try {
+            const data = buildExport(await fetchAtlas(currentUser.uid), new Date())
+            const { locations, entries, trips } = data.counts
+            const file = new File([JSON.stringify(data, null, 2)], `traveldot-${today()}.json`, { type: 'application/json' })
+            await save(file, `已匯出 ${locations} 個地點、${entries} 筆紀錄、${trips} 趟旅程`)
+        } catch (e) {
+            exportFailed(e)
+        } finally {
+            setBusy(null)
+        }
     }
 
     const username = getUsername(currentUser.email)
@@ -79,6 +113,17 @@ export default function ProfilePage() {
                         <p className="mt-1.5 text-[13px] text-ink-soft">分享回憶時，朋友會看到這個名稱。</p>
                         {name.trim() !== savedName && <button className="btn-primary mt-3" disabled={busy === 'name'}>儲存名稱</button>}
                     </form>
+                </div>
+
+                <div className="mt-4 rounded-2xl bg-white p-5">
+                    <h2 className="text-base font-bold">匯出資料</h2>
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                        下載所有地點（含國家與城市）、紀錄和旅程，存成一個 JSON 檔。照片只包含網址，不包含圖片檔案。
+                    </p>
+                    <button className="btn-line mt-3 h-11 w-full" disabled={busy === 'export'} onClick={() => void exportData()}>
+                        {busy === 'export' ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />}
+                        {busy === 'export' ? '匯出中…' : '下載我的資料'}
+                    </button>
                 </div>
 
                 <button

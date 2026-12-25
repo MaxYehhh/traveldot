@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocsFromServer, onSnapshot, setDoc, updateDoc, writeBatch, type QuerySnapshot } from 'firebase/firestore'
 import { emptyAtlas, type Atlas, type AtlasDoc } from '@/domain/types'
 import { db } from './firebase'
 
@@ -9,23 +9,24 @@ const root = (uid: string) => collection(db, 'users', uid, 'trips', 'atlas-v2', 
 
 const BATCH_LIMIT = 400
 
-export function subscribeAtlas(uid: string, onData: (atlas: Atlas) => void, onError: (e: Error) => void) {
-    return onSnapshot(
-        root(uid),
-        (snapshot) => {
-            const atlas = emptyAtlas()
-            snapshot.forEach((d) => {
-                const data = { ...d.data(), id: d.id } as AtlasDoc
-                if (data.kind === 'location') atlas.locations[data.id] = data
-                else if (data.kind === 'entry') atlas.entries[data.id] = data
-                else if (data.kind === 'trip') atlas.trips[data.id] = data
-                else if (data.kind === 'share') atlas.shares[data.id] = data
-            })
-            onData(atlas)
-        },
-        onError,
-    )
+function toAtlas(snapshot: QuerySnapshot): Atlas {
+    const atlas = emptyAtlas()
+    snapshot.forEach((d) => {
+        const data = { ...d.data(), id: d.id } as AtlasDoc
+        if (data.kind === 'location') atlas.locations[data.id] = data
+        else if (data.kind === 'entry') atlas.entries[data.id] = data
+        else if (data.kind === 'trip') atlas.trips[data.id] = data
+        else if (data.kind === 'share') atlas.shares[data.id] = data
+    })
+    return atlas
 }
+
+export function subscribeAtlas(uid: string, onData: (atlas: Atlas) => void, onError: (e: Error) => void) {
+    return onSnapshot(root(uid), (snapshot) => onData(toAtlas(snapshot)), onError)
+}
+
+/** 直接向伺服器讀取全部資料。離線時會失敗，不會拿到可能不完整的本機快取。 */
+export const fetchAtlas = async (uid: string) => toAtlas(await getDocsFromServer(root(uid)))
 
 export const newId = () => crypto.randomUUID()
 
