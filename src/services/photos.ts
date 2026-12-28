@@ -1,7 +1,6 @@
 import type { Photo } from '@/domain/types'
+import { postToApi } from './api'
 
-const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
-const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
 const MAX_SIDE = 2048
 
 /** 縮到長邊 2048px 的 JPEG。瀏覽器無法解碼的格式（例如電腦上的 HEIC）改傳原檔，由雲端轉檔。 */
@@ -25,13 +24,18 @@ async function shrink(file: File, maxSide = MAX_SIDE): Promise<Blob> {
     }
 }
 
-function send(blob: Blob, folder: string, onProgress?: (ratio: number) => void): Promise<Omit<Photo, 'id'>> {
-    if (!CLOUD_NAME || !UPLOAD_PRESET) return Promise.reject(new Error('尚未設定 Cloudinary，請見 README'))
+interface SignedUpload {
+    url: string
+    fields: Record<string, string>
+}
 
+/** 向後端取得簽名；檔案放在哪裡由後端依登入身分決定 */
+const sign = (kind: 'photo' | 'avatar') => postToApi<SignedUpload>('/api/photos/sign', { kind })
+
+function send(blob: Blob, { url, fields }: SignedUpload, onProgress?: (ratio: number) => void): Promise<Omit<Photo, 'id'>> {
     const form = new FormData()
     form.append('file', blob)
-    form.append('upload_preset', UPLOAD_PRESET)
-    form.append('folder', folder)
+    for (const [name, value] of Object.entries(fields)) form.append(name, value)
 
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest()
@@ -42,7 +46,7 @@ function send(blob: Blob, folder: string, onProgress?: (ratio: number) => void):
             resolve({ url: secure_url, width, height })
         }
         xhr.onerror = () => reject(new Error('上傳失敗，請檢查網路'))
-        xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`)
+        xhr.open('POST', url)
         xhr.send(form)
     })
 }
@@ -57,13 +61,15 @@ function connectEarly() {
     setTimeout(() => link.remove(), 10_000)
 }
 
-export async function uploadPhoto(uid: string, file: File, onProgress?: (ratio: number) => void) {
+export async function uploadPhoto(file: File, onProgress?: (ratio: number) => void) {
     connectEarly()
-    return send(await shrink(file), `traveldot/${uid}`, onProgress)
+    const [blob, signed] = await Promise.all([shrink(file), sign('photo')])
+    return send(blob, signed, onProgress)
 }
 
-export async function uploadAvatar(uid: string, file: File) {
-    const { url } = await send(await shrink(file, 400), `traveldot/avatars/${uid}`)
+export async function uploadAvatar(file: File) {
+    const [blob, signed] = await Promise.all([shrink(file, 400), sign('avatar')])
+    const { url } = await send(blob, signed)
     return url
 }
 

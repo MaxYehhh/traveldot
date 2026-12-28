@@ -35,7 +35,7 @@ export default function ProfilePage() {
     const changeAvatar = (file?: File) =>
         file &&
         run('avatar', async () => {
-            const photoURL = await uploadAvatar(currentUser.uid, file)
+            const photoURL = await uploadAvatar(file)
             await updateUserProfile({ photoURL })
             setAvatar(photoURL)
         }, '頭像已更新')

@@ -40,9 +40,13 @@ cp .env.example .env.local   # 依下面的步驟填入
 ### 3. Cloudinary（照片）
 
 1. 註冊 [Cloudinary](https://cloudinary.com/)，Dashboard 上的 Cloud name 填到 `VITE_CLOUDINARY_CLOUD_NAME`。
-2. **Settings → Upload → Upload presets**：新增一個 **Unsigned** 的 preset，名稱填到 `VITE_CLOUDINARY_UPLOAD_PRESET`。
+2. **Settings → API Keys**：把 API Key 與 API Secret 填到 `CLOUDINARY_API_KEY`、`CLOUDINARY_API_SECRET`。
 
-不簽名的 preset 代表知道名稱的人都能上傳到你的帳號，建議在 preset 裡限制檔案格式與大小。
+API Secret 只給後端使用：**不可加 `VITE_` 前綴**，也不要提交到版控。不需要建立 upload preset；如果帳號裡有 Unsigned 的 preset，請停用（知道名稱的人都能用它上傳）。
+
+上傳的流程：前端帶著 Firebase 登入憑證向 `api/photos/sign` 取得簽名，再直接把照片傳給 Cloudinary。後端只簽發登入者自己資料夾（`traveldot/<uid>/`、`traveldot/avatars/<uid>/`）的位置。
+
+任何能註冊帳號的人都能上傳到自己的資料夾。只給自己用的話，建立好帳號後，到 Firebase Console → Authentication → 設定 → 使用者動作，關閉「啟用建立（註冊）」。
 
 ## 開發
 
@@ -50,8 +54,10 @@ cp .env.example .env.local   # 依下面的步驟填入
 npm run dev
 ```
 
-用 http://localhost:5173 開啟。產品規格見 [docs/SPEC.md](./docs/SPEC.md)，開發說明見 [CLAUDE.md](./CLAUDE.md)。
+用 http://localhost:5173 開啟。`api/` 的後端在本機由 Vite 代為執行（見 `vite.config.ts`），不需要另外裝 Vercel CLI；改了 `.env.local` 要重新啟動。連本機模擬器（`VITE_USE_EMULATOR=true`）時，模擬器的登入憑證不會被後端接受，所以照片不能上傳。
+
+產品規格見 [docs/SPEC.md](./docs/SPEC.md)，開發說明見 [CLAUDE.md](./CLAUDE.md)。
 
 ## 部署
 
-以 Vercel 為例：匯入 repo，在 **Settings → Environment Variables** 填入 [.env.example](./.env.example) 列出的所有變數（Production 與 Preview 都要），再部署。改了變數要重新部署才會生效。
+以 Vercel 為例：匯入 repo，在 **Settings → Environment Variables** 填入 [.env.example](./.env.example) 列出的所有變數（Production 與 Preview 都要），再部署。改了變數要重新部署才會生效。`api/` 底下的檔案會自動部署成 Vercel Functions；換成其他只能放靜態網頁的主機，照片功能會無法使用。

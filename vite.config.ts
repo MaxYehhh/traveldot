@@ -1,6 +1,7 @@
 /// <reference types="vitest" />
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { existsSync } from "fs"
 import path from "path"
 
 /**
@@ -36,9 +37,43 @@ function preloadMapPage(mapsKey: string): Plugin {
   }
 }
 
+/**
+ * 本機的 vite dev 不會執行 Vercel Functions，這裡讓 /api/* 直接執行 api/ 底下的同一份程式。
+ * 伺服器端的變數（沒有 VITE_ 前綴）只放進 Node 的 process.env，不會進到前端。
+ */
+function localApi(mode: string): Plugin {
+  return {
+    name: 'local-api',
+    apply: 'serve',
+    configureServer(server) {
+      Object.assign(process.env, loadEnv(mode, __dirname, ''))
+      server.middlewares.use('/api', async (req, res, next) => {
+        const route = (req.url ?? '').split('?')[0]
+        const file = path.join(__dirname, 'api', `${route}.ts`)
+        if (!/^(\/[a-z][a-z-]*)+$/.test(route) || !existsSync(file)) return next()
+        try {
+          const handler = (await server.ssrLoadModule(file))[req.method ?? 'GET']
+          if (!handler) return void res.writeHead(405).end()
+          const chunks: Buffer[] = []
+          for await (const chunk of req) chunks.push(chunk as Buffer)
+          const response: Response = await handler(new Request(`http://localhost/api${route}`, {
+            method: req.method,
+            headers: req.headers as Record<string, string>,
+            body: chunks.length ? Buffer.concat(chunks) : undefined,
+          }))
+          res.writeHead(response.status, Object.fromEntries(response.headers))
+          res.end(Buffer.from(await response.arrayBuffer()))
+        } catch (e) {
+          next(e)
+        }
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), preloadMapPage(loadEnv(mode, __dirname).VITE_GOOGLE_MAPS_API_KEY ?? '')],
+  plugins: [react(), localApi(mode), preloadMapPage(loadEnv(mode, __dirname).VITE_GOOGLE_MAPS_API_KEY ?? '')],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

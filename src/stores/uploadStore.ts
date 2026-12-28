@@ -34,13 +34,12 @@ export const useUploadStore = create<UploadState>((set, get) => {
     }
 
     const pump = () => {
-        const uid = useAtlasStore.getState().uid
-        if (!uid) return
+        if (!useAtlasStore.getState().uid) return
         for (const upload of get().uploads) {
             if (active.size >= PARALLEL) return
             if (upload.failed || active.has(upload.id)) continue
             active.add(upload.id)
-            uploadPhoto(uid, upload.file, (progress) => update(upload.id, { progress }))
+            uploadPhoto(upload.file, (progress) => update(upload.id, { progress }))
                 .then((photo) => {
                     const { atlas, updateEntry } = useAtlasStore.getState()
                     const entry = atlas.entries[upload.entryId]

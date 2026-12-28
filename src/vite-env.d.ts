@@ -9,7 +9,6 @@ interface ImportMetaEnv {
     readonly VITE_FIREBASE_MESSAGING_SENDER_ID: string
     readonly VITE_FIREBASE_APP_ID: string
     readonly VITE_CLOUDINARY_CLOUD_NAME: string
-    readonly VITE_CLOUDINARY_UPLOAD_PRESET: string
     /** 測試用：連到本機 Firebase emulator */
     readonly VITE_USE_EMULATOR?: string
 }
