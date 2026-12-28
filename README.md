@@ -18,7 +18,7 @@ npm install
 cp .env.example .env.local   # 依下面的步驟填入
 ```
 
-`.env.local` 不會進版控。
+`.env.local` 不會進版控。在雲端開發環境（例如 Claude Code on the web），改把同樣的變數設在該環境的環境變數裡。
 
 ### 1. Firebase（登入與資料）
 

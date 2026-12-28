@@ -15,7 +15,7 @@ TravelDot 是以地圖為核心的個人旅行記憶庫：點地圖上的國家�
 - 每次更動推送到目前的 session 分支與 `dev`。**合併到 `main` 前一定要先問**，`main` 就是正式網站。
 - **交付前必須自己測過**：部署完成後，用無頭瀏覽器在 `dev` 網址登入，以手機與電腦兩種尺寸操作過這次改動的功能。手機要涵蓋 Android 與 iPhone，瀏覽器以 Chrome 為主（iPhone 的 Chrome 使用 WebKit 核心）。
 - 只做使用者要求的事。
-- 這個 repo 是公開的，不可提交任何密碼或金鑰。`.env` 內的值本來就會出現在前端。
+- 這個 repo 是公開的，不可提交任何密碼或金鑰。帳號設定不進版控：本機放 `.env.local`，雲端 session 放在環境的環境變數，部署放在 Vercel（Production 與 Preview）。新增變數時要同步更新 `.env.example`，並請使用者在這些地方設定。`VITE_` 開頭的值本來就會出現在前端。
 
 ## Session 分工
 

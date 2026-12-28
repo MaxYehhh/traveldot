@@ -186,4 +186,4 @@ M1–M5 的主要內容都已完成。與原規劃的差異與尚未完成的部
 - **離線**：已開啟的頁面離線時可以繼續寫，恢復連線後同步；但離線時無法重新開啟網站，照片也需要連線才能上傳。
 - **批次匯入**：電腦上已驗證。手機瀏覽器是否保留照片的 GPS 尚未實機測試；沒有 GPS 時改用搜尋指定地點。HEIC 照片能否顯示取決於瀏覽器。
 - **城市判斷**：規則在 `src/domain/geo.ts`。台灣、泰國、印尼以縣市／府為城市；判斷錯誤時可在卡片選單更改所屬城市。
-- **帳號設定**：Firebase、Google Maps、Cloudinary 的值都由環境變數提供（清單在 `.env.example`，步驟在 README），程式內不寫死。`.env` 目前仍在版控中供 Vercel 建置，等 Vercel 的 Preview 與 Production 設好變數後移除。
+- **帳號設定**：Firebase、Google Maps、Cloudinary 的值都由環境變數提供（清單在 `.env.example`，步驟在 README），程式內不寫死。`.env` 不進版控，Vercel 的 Preview 與 Production 各自設有這些變數。
