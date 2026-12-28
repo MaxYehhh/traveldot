@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { newId } from '@/services/atlasRepo'
 import { uploadPhoto } from '@/services/photos'
+import { trashPhotos } from '@/services/photoTrash'
 import { useAtlasStore } from './atlasStore'
 
 export interface Upload {
@@ -44,6 +45,8 @@ export const useUploadStore = create<UploadState>((set, get) => {
                     const { atlas, updateEntry } = useAtlasStore.getState()
                     const entry = atlas.entries[upload.entryId]
                     if (entry) updateEntry(entry.id, { photos: [...entry.photos, { id: upload.id, ...photo }] })
+                    // 上傳途中紀錄被刪掉了，傳上去的檔案沒有地方用
+                    else trashPhotos([photo.url])
                     finish(upload.id)
                 })
                 .catch(() => update(upload.id, { failed: true }))

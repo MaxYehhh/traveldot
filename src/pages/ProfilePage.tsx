@@ -8,6 +8,7 @@ import { buildExport } from '@/domain/export'
 import { fetchAtlas } from '@/services/atlasRepo'
 import { sized, uploadAvatar } from '@/services/photos'
 import { saveFile } from '@/services/saveFile'
+import { trashPhotos } from '@/services/photoTrash'
 import { useAuthStore } from '@/stores/authStore'
 
 export default function ProfilePage() {
@@ -35,9 +36,11 @@ export default function ProfilePage() {
     const changeAvatar = (file?: File) =>
         file &&
         run('avatar', async () => {
+            const previous = avatar
             const photoURL = await uploadAvatar(file)
             await updateUserProfile({ photoURL })
             setAvatar(photoURL)
+            if (previous) trashPhotos([previous])
         }, '頭像已更新')
 
     const saveName = (e: React.FormEvent) => {

@@ -12,7 +12,7 @@ export function Lightbox() {
 
 function Viewer({ entryId, start, onClose }: { entryId: string; start: number; onClose: () => void }) {
     const photos = useAtlasStore((s) => s.atlas.entries[entryId]?.photos) ?? []
-    const { readOnly, updateEntry } = useAtlasStore()
+    const { readOnly, removePhoto } = useAtlasStore()
     const track = useRef<HTMLDivElement>(null)
     const [index, setIndex] = useState(start)
 
@@ -36,10 +36,9 @@ function Viewer({ entryId, start, onClose }: { entryId: string; start: number; o
     }, [index, onClose])
 
     const remove = () => {
-        const rest = photos.filter((_, i) => i !== index)
-        updateEntry(entryId, { photos: rest })
-        if (!rest.length) onClose()
-        else setIndex(Math.min(index, rest.length - 1))
+        removePhoto(entryId, photos[index].id)
+        if (photos.length === 1) onClose()
+        else setIndex(Math.min(index, photos.length - 2))
     }
 
     const button = 'inline-flex h-11 w-11 items-center justify-center rounded-xl text-white/90 hover:bg-white/15'

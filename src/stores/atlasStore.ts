@@ -5,6 +5,8 @@ import { selectShared, sameTarget, type SharePayload } from '@/domain/share'
 import { emptyAtlas, type Atlas, type AtlasDoc, type AtlasLocation, type Entry, type ShareTarget, type Trip } from '@/domain/types'
 import { newId, patchDoc, putDocs, removeDocs, subscribeAtlas } from '@/services/atlasRepo'
 import { publishShare, revokeShare } from '@/services/shares'
+import { flushPhotoTrash, holdPhotos, keepPhotos, releasePhotos } from '@/services/photoTrash'
+import { photoUrlsOf } from '@/domain/photoTrash'
 import { useAuthStore } from './authStore'
 import { getUserLabel } from '@/lib/authIdentifier'
 
@@ -31,6 +33,8 @@ interface AtlasActions {
     updateEntry: (id: string, patch: Partial<Omit<Entry, 'id' | 'kind'>>) => void
     setEntryDate: (id: string, date: string | null) => void
     removeEntry: (id: string) => void
+    /** 移除單張照片（可復原） */
+    removePhoto: (entryId: string, photoId: string) => void
     saveTrip: (trip: Omit<Trip, 'id' | 'kind' | 'createdAt'> & { id?: string }) => string
     removeTrip: (id: string) => void
     createShare: (target: ShareTarget, title: string) => Promise<string>
@@ -125,11 +129,27 @@ export const useAtlasStore = create<AtlasState & AtlasActions>((set, get) => {
         scheduleShareSync()
     }
 
+    /** 顯示復原提示。移除掉的照片在提示結束後才刪除雲端檔案。 */
+    const offerUndo = (message: string, photoUrls: string[], undo: () => boolean) => {
+        holdPhotos(photoUrls)
+        const release = () => releasePhotos(photoUrls)
+        toast(message, {
+            action: { label: '復原', onClick: () => undo() && keepPhotos(photoUrls) },
+            duration: 8000,
+            onAutoClose: release,
+            onDismiss: release,
+        })
+    }
+
     /** 刪除並提供復原 */
     const dropWithUndo = (ids: string[], message: string) => {
+        if (!get().uid || get().readOnly) return
         const backup = docsById(get().atlas, ids)
         drop(ids)
-        toast(message, { action: { label: '復原', onClick: () => put(backup) }, duration: 8000 })
+        offerUndo(message, photoUrlsOf(backup), () => {
+            put(backup)
+            return true
+        })
     }
 
     const payloadFor = (target: ShareTarget, title: string): SharePayload => ({
@@ -164,6 +184,8 @@ export const useAtlasStore = create<AtlasState & AtlasActions>((set, get) => {
 
         connect: (uid) => {
             set({ uid, status: 'loading', readOnly: false, shared: null, atlas: emptyAtlas() })
+            // 上次沒刪完的雲端照片
+            void flushPhotoTrash()
             const stop = subscribeAtlas(
                 uid,
                 (atlas) => {
@@ -237,6 +259,21 @@ export const useAtlasStore = create<AtlasState & AtlasActions>((set, get) => {
         },
 
         removeEntry: (id) => dropWithUndo([id], '已刪除這次紀錄'),
+
+        removePhoto: (entryId, photoId) => {
+            const entry = get().atlas.entries[entryId]
+            const index = entry?.photos.findIndex((p) => p.id === photoId) ?? -1
+            if (!get().uid || get().readOnly || index < 0) return
+            const photo = entry.photos[index]
+            get().updateEntry(entryId, { photos: entry.photos.filter((p) => p.id !== photoId) })
+            offerUndo('已移除照片', [photo.url], () => {
+                const current = get().atlas.entries[entryId]
+                if (!current) return false
+                const photos = [...current.photos.slice(0, index), photo, ...current.photos.slice(index)]
+                get().updateEntry(entryId, { photos })
+                return true
+            })
+        },
 
         saveTrip: ({ id, title, startDate, endDate }) => {
             const { trips, entries } = get().atlas

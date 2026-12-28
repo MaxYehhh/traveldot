@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function EntryBlock({ entry, placeholder, ensureSaved, onFocus }: Props) {
-    const { atlas, readOnly, updateEntry, setEntryDate, removeEntry } = useAtlasStore()
+    const { atlas, readOnly, updateEntry, setEntryDate, removeEntry, removePhoto } = useAtlasStore()
     const setUi = useUiStore((s) => s.set)
     const allUploads = useUploadStore((s) => s.uploads)
     const addUploads = useUploadStore((s) => s.add)
@@ -152,7 +152,7 @@ export function EntryBlock({ entry, placeholder, ensureSaved, onFocus }: Props) 
                 uploads={uploads}
                 editable
                 onReorder={(photos) => edit({ photos })}
-                onRemove={(id) => edit({ photos: entry.photos.filter((p) => p.id !== id) })}
+                onRemove={(id) => removePhoto(entry.id, id)}
                 onOpen={openPhoto}
             />
 

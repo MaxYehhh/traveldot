@@ -46,6 +46,8 @@ API Secret 只給後端使用：**不可加 `VITE_` 前綴**，也不要提交�
 
 上傳的流程：前端帶著 Firebase 登入憑證向 `api/photos/sign` 取得簽名，再直接把照片傳給 Cloudinary。後端只簽發登入者自己資料夾（`traveldot/<uid>/`、`traveldot/avatars/<uid>/`）的位置。
 
+刪除照片或紀錄時，雲端檔案會在復原提示結束後，由 `api/photos/delete` 刪除；後端只接受刪除登入者自己資料夾裡的檔案。
+
 任何能註冊帳號的人都能上傳到自己的資料夾。只給自己用的話，建立好帳號後，到 Firebase Console → Authentication → 設定 → 使用者動作，關閉「啟用建立（註冊）」。
 
 ## 開發
