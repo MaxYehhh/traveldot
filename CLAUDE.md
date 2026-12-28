@@ -37,7 +37,7 @@ npm run dev      # 用 http://localhost:5173 開啟；127.0.0.1 會被 Google Ma
 npm run build
 npm run lint
 npm run test
-npx firebase emulators:start --only auth,firestore --project traveldot-23eef
+npx firebase emulators:start --only auth,firestore --project <VITE_FIREBASE_PROJECT_ID 的值>
 VITE_USE_EMULATOR=true npm run dev   # 改連本機模擬器，測試安全規則與分享時使用
 ```
 

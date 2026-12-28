@@ -1,7 +1,7 @@
 import type { Photo } from '@/domain/types'
 
-const CLOUD_NAME = 'dujupddme'
-const UPLOAD_PRESET = 'Traveldot'
+const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET
 const MAX_SIDE = 2048
 
 /** 縮到長邊 2048px 的 JPEG。瀏覽器無法解碼的格式（例如電腦上的 HEIC）改傳原檔，由雲端轉檔。 */
@@ -26,6 +26,8 @@ async function shrink(file: File, maxSide = MAX_SIDE): Promise<Blob> {
 }
 
 function send(blob: Blob, folder: string, onProgress?: (ratio: number) => void): Promise<Omit<Photo, 'id'>> {
+    if (!CLOUD_NAME || !UPLOAD_PRESET) return Promise.reject(new Error('尚未設定 Cloudinary，請見 README'))
+
     const form = new FormData()
     form.append('file', blob)
     form.append('upload_preset', UPLOAD_PRESET)

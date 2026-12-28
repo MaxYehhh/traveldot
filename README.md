@@ -9,11 +9,49 @@
 - 批次匯入舊照片，依拍攝時間與位置分組
 - 產生唯讀連結分享給朋友
 
-## 開發
+## 設定
+
+這個專案沒有共用的後端。要自己跑一份，需要自己的 Firebase、Google Maps 和 Cloudinary。需要 Node.js 20.19 以上。
 
 ```bash
 npm install
+cp .env.example .env.local   # 依下面的步驟填入
+```
+
+`.env.local` 不會進版控。
+
+### 1. Firebase（登入與資料）
+
+1. 在 [Firebase Console](https://console.firebase.google.com/) 建立專案。
+2. **Authentication → Sign-in method**：啟用「電子郵件/密碼」。
+3. **Firestore Database**：建立資料庫。
+4. **Firestore Database → 規則**：貼上 [firestore.rules](./firestore.rules) 的內容並發布。沒有發布的話，分享連結不能用。
+5. **專案設定 → 一般 → 您的應用程式**：新增網頁應用程式，把 `firebaseConfig` 的值填到 `VITE_FIREBASE_*`。
+6. 部署到自己的網域後，到 **Authentication → 設定 → 授權網域** 加上它。
+
+### 2. Google Maps（地圖與搜尋）
+
+1. 在 [Google Cloud Console](https://console.cloud.google.com/) 建立或選擇專案，並啟用帳單帳戶。
+2. 啟用 **Maps JavaScript API**、**Places API (New)**、**Geocoding API**。
+3. 建立 API 金鑰，填到 `VITE_GOOGLE_MAPS_API_KEY`。
+4. 金鑰會出現在前端，務必設定限制：「網站」限制加入 `http://localhost:5173/*` 與你的網域，API 限制只勾上面三個。
+5. 建議設定每日用量上限與預算警示。
+
+### 3. Cloudinary（照片）
+
+1. 註冊 [Cloudinary](https://cloudinary.com/)，Dashboard 上的 Cloud name 填到 `VITE_CLOUDINARY_CLOUD_NAME`。
+2. **Settings → Upload → Upload presets**：新增一個 **Unsigned** 的 preset，名稱填到 `VITE_CLOUDINARY_UPLOAD_PRESET`。
+
+不簽名的 preset 代表知道名稱的人都能上傳到你的帳號，建議在 preset 裡限制檔案格式與大小。
+
+## 開發
+
+```bash
 npm run dev
 ```
 
 用 http://localhost:5173 開啟。產品規格見 [docs/SPEC.md](./docs/SPEC.md)，開發說明見 [CLAUDE.md](./CLAUDE.md)。
+
+## 部署
+
+以 Vercel 為例：匯入 repo，在 **Settings → Environment Variables** 填入 [.env.example](./.env.example) 列出的所有變數（Production 與 Preview 都要），再部署。改了變數要重新部署才會生效。
