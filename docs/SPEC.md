@@ -1,7 +1,7 @@
 # TravelDot 產品規格（v2）
 
 > 本文件取代 `docs/` 內舊有的 PLAN / PRD / FUNCTIONAL_SPEC / DESIGN_SPEC / TECH_SPEC / ACCEPTANCE_CRITERIA。
-> 狀態：第一版已完成，等待使用者試用回饋　｜　最後更新：2026-12-25
+> 狀態：第一版已完成，等待使用者試用回饋　｜　最後更新：2026-12-28
 
 ---
 
@@ -184,7 +184,7 @@
 
 M1–M5 的主要內容都已完成。與原規劃的差異與尚未完成的部分：
 
-- **分享**：程式已完成，但要先在 Firebase Console 發布 `firestore.rules` 才能使用。
+- **分享**：程式已完成，但要先在 Firebase Console 發布 `firestore.rules` 才能使用（2026-12-28 實測仍未發布）。
 - **照片刪除**：由 `api/photos/delete` 執行，只能刪登入者自己資料夾裡的檔案。這項功能之前移除的照片仍留在 Cloudinary，不會回頭清理。
 - **照片上傳**：改為簽名上傳。`api/photos/sign`（Vercel Function）驗證 Firebase ID token 後，只簽發登入者自己資料夾的上傳位置。舊版正式網站仍使用不需簽名的 upload preset，新版合併到 `main` 並確認可上傳後，才能停用那個 preset。
 - **離線**：已開啟的頁面離線時可以繼續寫，恢復連線後同步；但離線時無法重新開啟網站，照片也需要連線才能上傳。
