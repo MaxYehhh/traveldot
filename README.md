@@ -58,6 +58,28 @@ npm run dev
 
 用 http://localhost:5173 開啟。`api/` 的後端在本機由 Vite 代為執行（見 `vite.config.ts`），不需要另外裝 Vercel CLI；改了 `.env.local` 要重新啟動。連本機模擬器（`VITE_USE_EMULATOR=true`）時，模擬器的登入憑證不會被後端接受，所以照片不能上傳。
 
+### 測試
+
+```bash
+npm run build
+npm run lint
+npm run test       # 單元測試
+npm run test:e2e   # 畫面測試：電腦、Android、iPhone 三種尺寸
+```
+
+畫面測試會自己啟動 Firebase 模擬器與打包後的網站，不需要 `.env.local`，也不會動到線上資料。Google 地圖與 Cloudinary 使用假的回應，不會產生費用。
+
+第一次執行前，要先安裝 Java 21 以上（模擬器需要）與測試用的瀏覽器：
+
+```bash
+npx playwright install --with-deps chromium webkit
+```
+
+- 只跑一部分：`npm run test:e2e -- share --project=iPhone`
+- 看著瀏覽器操作：加上 `--headed`；逐步檢查：加上 `--ui`
+- 失敗時的截圖在 `test-results/`
+- 測試會使用 4173、8080、9099 這三個連接埠，執行前要先關掉佔用它們的程式（例如自己開的模擬器）
+
 產品規格見 [docs/SPEC.md](./docs/SPEC.md)，開發說明見 [CLAUDE.md](./CLAUDE.md)。
 
 ## 部署

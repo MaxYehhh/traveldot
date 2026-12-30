@@ -1,0 +1,26 @@
+import { fillLogin, library, login, press, searchBox } from './support/app'
+import { expect, test } from './support/test'
+
+test('登入後進入地圖，登出後不能再打開地圖', async ({ page, user }) => {
+    await login(page, user)
+    await expect(page).toHaveURL(/\/map$/)
+
+    await page.reload()
+    await expect(searchBox(page), '重新整理後仍然是登入狀態').toBeVisible()
+
+    await press(page.getByRole('button', { name: '打開回憶清單' }))
+    await press(library(page).getByRole('button', { name: '帳號設定' }))
+    await expect(page.getByText(user.username)).toBeVisible()
+    await press(page.getByRole('button', { name: '登出' }))
+    await expect(page).toHaveURL(/\/login$/)
+
+    await page.goto('/map')
+    await expect(page).toHaveURL(/\/login\?returnUrl=%2Fmap$/)
+})
+
+test('密碼錯誤時不能登入，並顯示原因', async ({ page, user }) => {
+    await page.goto('/login')
+    await fillLogin(page, user.username, 'wrong-password')
+    await expect(page.getByText('帳號或密碼錯誤')).toBeVisible()
+    await expect(page).toHaveURL(/\/login$/)
+})

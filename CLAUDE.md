@@ -13,7 +13,8 @@ TravelDot 是以地圖為核心的個人旅行記憶庫：點地圖上的國家�
 - 使用者主要用手機下指令，直接在 `dev` 網址上試用，不需要截圖回報。
 - 固定網址：https://traveldot-git-dev-maxs-projects-aa115636.vercel.app
 - 每次更動推送到目前的 session 分支與 `dev`。**合併到 `main` 前一定要先問**，`main` 就是正式網站。
-- **交付前必須自己測過**：部署完成後，用無頭瀏覽器在 `dev` 網址登入，以手機與電腦兩種尺寸操作過這次改動的功能。手機要涵蓋 Android 與 iPhone，瀏覽器以 Chrome 為主（iPhone 的 Chrome 使用 WebKit 核心）。
+- **推送到 `dev` 前**：`npm run build`、`npm run lint`、`npm run test`、`npm run test:e2e` 全部通過才能推送。朋友正在用 `dev` 網址，推送後立刻影響他們。
+- **交付前必須自己測過**：畫面測試用的是假地圖與假照片服務，不能取代實測。部署完成後，用無頭瀏覽器在 `dev` 網址登入，以手機與電腦兩種尺寸操作過這次改動的功能。手機要涵蓋 Android 與 iPhone，瀏覽器以 Chrome 為主（iPhone 的 Chrome 使用 WebKit 核心）。
 - 只做使用者要求的事。
 - 這個 repo 是公開的，不可提交任何密碼或金鑰。帳號設定不進版控：本機放 `.env.local`，雲端 session 放在環境的環境變數，部署放在 Vercel（Production 與 Preview）。新增變數時要同步更新 `.env.example`，並請使用者在這些地方設定。`VITE_` 開頭的值本來就會出現在前端。
 
@@ -37,9 +38,25 @@ npm run dev      # 用 http://localhost:5173 開啟；127.0.0.1 會被 Google Ma
 npm run build
 npm run lint
 npm run test
+npm run test:e2e # 畫面測試，約 1 分鐘；見下方「畫面測試」
 npx firebase emulators:start --only auth,firestore --project <VITE_FIREBASE_PROJECT_ID 的值>
 VITE_USE_EMULATOR=true npm run dev   # 改連本機模擬器，測試安全規則與分享時使用
 ```
+
+## 畫面測試
+
+`e2e/` 用 Playwright 操作打包後的網站，涵蓋電腦、Android（Chromium）與 iPhone（WebKit）。指令會自己啟動模擬器與網站，不需要先開任何東西，也不會連到線上資料。
+
+- 只跑一部分：`npm run test:e2e -- share --project=iPhone`（檔名關鍵字與尺寸：`電腦`、`Android`、`iPhone`）。
+- 改了行為就同步改測試；新功能要加測試。**不可為了通過而跳過、放寬檢查或加自動重試**；測試發現網站的問題時先回報使用者。
+- 檔名用 `*.e2e.ts`，不要用 `.test.ts`，否則 vitest 會一起執行。
+- 測試直接用畫面上的文字與 `data-pin`、`data-card-body` 找元件，改文字時要一起改。
+- 手機上的點擊用 `press()`（觸控），不要用 `click()`。滑鼠會留下 hover，行為和手機不同。
+- 真的：登入、Firestore、`firestore.rules`（都在模擬器）、網站的所有程式。假的都在 `e2e/support/`：
+  - Google 地圖、搜尋與地址（`fakeGoogleMaps.js`）：投影與縮放是真的計算，但沒有圖磚、店家圖示、國家上色、拖曳與長按。`src/` 用到新的 Google 功能時要補上。
+  - Cloudinary 上傳與圖片、`api/photos/*`（`test.ts`）：後端的簽名與刪除由 `api/_lib/__tests__` 測試。
+  - iPhone 的系統分享選單（匯出時）。
+  - 其他對外連線一律擋下，並讓測試失敗。
 
 ## 架構
 

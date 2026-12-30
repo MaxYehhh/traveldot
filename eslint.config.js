@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -23,5 +23,10 @@ export default defineConfig([
   {
     files: ['api/**/*.ts'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // Playwright 規定 fixture 的第一個參數要寫成解構，沒用到其他 fixture 時就是空的
+    files: ['e2e/**/*.ts'],
+    rules: { 'no-empty-pattern': 'off' },
   },
 ])
