@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { cardBody, isPhone, login, press } from './support/app'
-import { entry, japan, place, tokyo } from './support/data'
+import { entry, japan, photo, place, tokyo } from './support/data'
 import { seed, serverAtlas } from './support/emulator'
 import { expect, PHOTO_FILE, test } from './support/test'
 
@@ -16,8 +16,7 @@ async function removeFirstPhoto(page: Page) {
     await press(first)
     const viewer = page.getByRole('dialog', { name: '照片' })
     await press(viewer.getByRole('button', { name: '刪除照片' }))
-    // 復原提示會蓋住左上角的關閉鈕，所以用返回鍵關閉
-    await page.goBack()
+    await press(viewer.getByRole('button', { name: '關閉' }))
     await expect(viewer).toBeHidden()
 }
 
@@ -52,4 +51,38 @@ test('上傳照片、刪除後復原，沒有復原的才從雲端刪除', async
 
     await page.reload()
     await expect(photos).toHaveCount(1)
+})
+
+test('放大照片刪除後，復原提示不會蓋住關閉鈕與刪除鈕 @手機', async ({ page, user }) => {
+    const noodle = place('noodle', '老麵店', tokyo)
+    const visit = entry(noodle, '2024-03-02', '', { photos: [photo('a'), photo('b'), photo('c')] })
+    await seed(user.uid, [japan, tokyo, noodle, visit])
+    await login(page, user, `/map?c=${noodle.id}`)
+    await press(cardBody(page).getByRole('button', { name: '放大照片' }).first())
+
+    const viewer = page.getByRole('dialog', { name: '照片' })
+    const remove = viewer.getByRole('button', { name: '刪除照片' })
+    const close = viewer.getByRole('button', { name: '關閉' })
+    const undo = page.getByRole('button', { name: '復原' })
+    // 提示 8 秒後會自己消失，所以限時 2 秒，避免等到提示消失才點到
+    const now = { timeout: 2_000 }
+
+    await remove.tap()
+    await expect(viewer.getByText('1 / 2')).toBeVisible()
+    // 等提示滑到定位後再檢查按鈕有沒有被蓋住
+    await undo.tap({ trial: true })
+    await close.tap({ trial: true, ...now })
+    await remove.tap({ trial: true, ...now })
+
+    await undo.tap(now)
+    await expect(viewer.getByText('1 / 3'), '不用關閉照片就能復原').toBeVisible()
+    await expect(undo).toBeHidden()
+
+    await remove.tap(now)
+    await undo.tap({ trial: true })
+    await remove.tap(now)
+    await expect(viewer.getByText('1 / 1'), '提示還在時可以繼續刪下一張').toBeVisible()
+    await close.tap(now)
+    await expect(viewer).toBeHidden()
+    await expect(undo.first()).toBeVisible()
 })

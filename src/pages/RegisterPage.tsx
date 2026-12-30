@@ -1,22 +1,9 @@
-import { useEffect } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
-import { useAuthStore } from '@/stores/authStore'
+import { useNavigate, Link } from 'react-router-dom'
 import { SignupForm } from '@/components/auth/SignupForm'
 import logoAuth from '@/assets/logo_auth.png'
 
 export default function RegisterPage() {
-    const { currentUser } = useAuthStore()
     const navigate = useNavigate()
-    const location = useLocation()
-
-    // 註冊成功後跳轉 returnUrl，無則跳轉 /map
-    useEffect(() => {
-        if (currentUser) {
-            const params = new URLSearchParams(location.search)
-            const returnUrl = params.get('returnUrl')
-            navigate(returnUrl || '/map', { replace: true })
-        }
-    }, [currentUser, navigate, location.search])
 
     // onToggleMode 換為導航到 /login
     const handleToggleMode = () => {

@@ -1,4 +1,6 @@
-import { fillLogin, library, login, press, searchBox } from './support/app'
+import { cardBody, fillLogin, library, login, press, searchBox } from './support/app'
+import { entry, japan, place, tokyo } from './support/data'
+import { seed } from './support/emulator'
 import { expect, test } from './support/test'
 
 test('登入後進入地圖，登出後不能再打開地圖', async ({ page, user }) => {
@@ -24,3 +26,22 @@ test('密碼錯誤時不能登入，並顯示原因', async ({ page, user }) => 
     await expect(page.getByText('帳號或密碼錯誤')).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
 })
+
+test('沒有登入時打開卡片網址，登入後直接打開那張卡片', async ({ page, user }) => {
+    const noodle = place('noodle', '老麵店', tokyo)
+    await seed(user.uid, [japan, tokyo, noodle, entry(noodle, '2024-03-02', '<p>湯頭很清</p>')])
+    await page.goto(`/map?c=${noodle.id}`)
+    await expect(page).toHaveURL(/\/login\?returnUrl=/)
+    await fillLogin(page, user.username, user.password)
+    await expect(cardBody(page).getByText('湯頭很清')).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`/map\\?c=${noodle.id}$`))
+})
+
+for (const url of ['https://example.com/', '//example.com/', '/\\example.com/']) {
+    test(`登入後不會被帶到外部網站：${url}`, async ({ page, user }) => {
+        await page.goto(`/login?returnUrl=${encodeURIComponent(url)}`)
+        await fillLogin(page, user.username, user.password)
+        await expect(searchBox(page)).toBeVisible()
+        await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/map$/)
+    })
+}
