@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ArrowLeft, Camera, Download, Loader2, LogOut } from 'lucide-react'
+import { PhotoBackup } from '@/components/profile/PhotoBackup'
 import { getUserLabel, getUsername } from '@/lib/authIdentifier'
 import { today } from '@/domain/dates'
 import { buildExport } from '@/domain/export'
@@ -121,12 +122,13 @@ export default function ProfilePage() {
                 <div className="mt-4 rounded-2xl bg-white p-5">
                     <h2 className="text-base font-bold">匯出資料</h2>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
-                        下載所有地點（含國家與城市）、紀錄和旅程，存成一個 JSON 檔。照片只包含網址，不包含圖片檔案。
+                        下載所有地點（含國家與城市）、紀錄和旅程，存成一個 JSON 檔。這個檔案只有照片的網址，照片本身請從下面下載。
                     </p>
                     <button className="btn-line mt-3 h-11 w-full" disabled={busy === 'export'} onClick={() => void exportData()}>
                         {busy === 'export' ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />}
                         {busy === 'export' ? '匯出中…' : '下載我的資料'}
                     </button>
+                    <PhotoBackup uid={currentUser.uid} />
                 </div>
 
                 <button

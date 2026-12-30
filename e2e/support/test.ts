@@ -63,7 +63,7 @@ async function isolate(context: BrowserContext, cloud: Cloud, problems: string[]
                 cloud.uploaded.push(secure_url)
                 return json({ secure_url, width: 192, height: 192 })
             }
-            if (url.hostname === 'res.cloudinary.com') return route.fulfill({ path: PHOTO_FILE })
+            if (url.hostname === 'res.cloudinary.com') return route.fulfill({ path: PHOTO_FILE, headers: CORS })
             // Firebase 連不上資料庫時，會抓這張小圖確認有沒有網路。擋下來等於回答「沒有網路」
             if (url.href.startsWith('https://www.google.com/images/cleardot.gif')) return route.abort()
 
