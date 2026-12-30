@@ -1,5 +1,5 @@
-import { collection, deleteDoc, doc, getDocsFromServer, onSnapshot, setDoc, updateDoc, writeBatch, type QuerySnapshot } from 'firebase/firestore'
-import { emptyAtlas, type Atlas, type AtlasDoc } from '@/domain/types'
+import { collection, deleteDoc, doc, getDocsFromServer, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch, type QuerySnapshot } from 'firebase/firestore'
+import { emptyAtlas, type Atlas, type AtlasDoc, type Entry } from '@/domain/types'
 import { db } from './firebase'
 
 // 位置、紀錄、旅程、分享清單都放在同一個集合，一次訂閱就能取得全部。
@@ -50,3 +50,42 @@ export async function removeDocs(uid: string, ids: string[]) {
         await batch.commit()
     }
 }
+
+const CREATE_LIMIT = 200
+/** Firestore 一次寫入的上限是 10 MB，留一些空間 */
+const CREATE_BYTES = 4_000_000
+
+/**
+ * 只新增伺服器上沒有的文件，已經有的完全不動。
+ * 用交易寫入：離線時會直接失敗，不會排隊到之後才寫。
+ */
+export async function createMissingDocs(uid: string, docs: AtlasDoc[], signal: AbortSignal) {
+    const rest = [...docs]
+    while (rest.length) {
+        signal.throwIfAborted()
+        const chunk: AtlasDoc[] = []
+        for (let bytes = 0; rest.length && chunk.length < CREATE_LIMIT; ) {
+            // 中文字最多佔 3 bytes
+            bytes += JSON.stringify(rest[0]).length * 3
+            if (chunk.length && bytes > CREATE_BYTES) break
+            chunk.push(rest.shift()!)
+        }
+        await runTransaction(db, async (tx) => {
+            const found = await Promise.all(chunk.map((d) => tx.get(doc(root(uid), d.id))))
+            found.forEach((snapshot, i) => {
+                if (!snapshot.exists()) tx.set(snapshot.ref, chunk[i])
+            })
+        })
+    }
+}
+
+/** 只換一張照片的網址，其他內容不動。照片已經被移除或換過時回傳 false。 */
+export const replacePhotoUrl = (uid: string, entryId: string, photo: { id: string; url: string }, url: string) =>
+    runTransaction(db, async (tx) => {
+        const ref = doc(root(uid), entryId)
+        const photos = ((await tx.get(ref)).data() as Entry | undefined)?.photos ?? []
+        const matches = (p: { id: string; url: string }) => p.id === photo.id && p.url === photo.url
+        if (!photos.some(matches)) return false
+        tx.update(ref, { photos: photos.map((p) => (matches(p) ? { ...p, url } : p)) })
+        return true
+    })

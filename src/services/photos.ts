@@ -1,5 +1,5 @@
 import type { Photo } from '@/domain/types'
-import { postToApi } from './api'
+import { ApiError, postToApi } from './api'
 
 const MAX_SIDE = 2048
 
@@ -41,7 +41,7 @@ function send(blob: Blob, { url, fields }: SignedUpload, onProgress?: (ratio: nu
         const xhr = new XMLHttpRequest()
         xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total)
         xhr.onload = () => {
-            if (xhr.status !== 200) return reject(new Error(`上傳失敗（${xhr.status}）`))
+            if (xhr.status !== 200) return reject(new ApiError(xhr.status, `上傳失敗（${xhr.status}）`))
             const { secure_url, width, height } = JSON.parse(xhr.responseText)
             resolve({ url: secure_url, width, height })
         }
@@ -66,6 +66,9 @@ export async function uploadPhoto(file: File, onProgress?: (ratio: number) => vo
     const [blob, signed] = await Promise.all([shrink(file), sign('photo')])
     return send(blob, signed, onProgress)
 }
+
+/** 原樣上傳，不再壓縮：備份裡的照片已經壓縮過，重壓會變模糊 */
+export const uploadOriginal = async (blob: Blob) => (await send(blob, await sign('photo'))).url
 
 export async function uploadAvatar(file: File) {
     const [blob, signed] = await Promise.all([shrink(file, 400), sign('avatar')])

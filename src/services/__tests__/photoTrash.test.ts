@@ -11,7 +11,7 @@ vi.mock('../atlasRepo', () => ({ fetchAtlas: async () => server.atlas, newId: ()
 vi.mock('../shares', () => ({ updateShare: api.publish }))
 vi.mock('../api', () => ({ postToApi: api.post, ApiError: class extends Error { status = 500 } }))
 
-const { flushPhotoTrash, holdPhotos, keepPhotos, releasePhotos, trashPhotos } = await import('../photoTrash')
+const { flushPhotoTrash, holdPhotos, keepPhotos, releasePhotos, rescuePhotos, trashPhotos } = await import('../photoTrash')
 
 const deleted = () => api.post.mock.calls.flatMap(([, body]) => body.urls)
 const queued = () => JSON.parse(localStorage.getItem('traveldot:photo-trash:alice') ?? '[]')
@@ -62,6 +62,26 @@ describe('photoTrash', () => {
         await flushPhotoTrash()
         expect(queued()).toHaveLength(1)
         await flushPhotoTrash()
+        expect(queued()).toEqual([])
+    })
+
+    it('匯入還原要用的照片不刪，即使刪除已經開始', async () => {
+        let finish!: () => void
+        api.post.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)))
+        trashPhotos(['first', 'second'])
+        await settle()
+        expect(deleted()).toEqual(['first'])
+        let done = false
+        const rescue = rescuePhotos(['first', 'second', 'other']).then((urls) => {
+            done = true
+            return urls
+        })
+        await settle()
+        expect(done, '要等進行中的刪除結束').toBe(false)
+        finish()
+        expect(await rescue, '讓呼叫的人知道哪些可能已經不在').toEqual(['first', 'second'])
+        await settle()
+        expect(deleted()).toEqual(['first'])
         expect(queued()).toEqual([])
     })
 })

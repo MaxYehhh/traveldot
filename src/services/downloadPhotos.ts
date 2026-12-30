@@ -7,6 +7,9 @@ const TIMEOUT_MS = 120_000
 /** 雲端明確回答「拿不到這張照片」，重試也沒有用 */
 class PhotoUnavailable extends Error {}
 
+/** 稍後重試可能會成功的狀態碼 */
+export const isTemporary = (status: number) => status >= 500 || [408, 420, 429].includes(status)
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function fetchOnce(url: string, signal: AbortSignal): Promise<Blob> {
@@ -18,8 +21,7 @@ async function fetchOnce(url: string, signal: AbortSignal): Promise<Blob> {
         signal.throwIfAborted()
         const response = await fetch(url, { signal: request.signal })
         if (!response.ok) {
-            const temporary = response.status >= 500 || [408, 420, 429].includes(response.status)
-            throw new (temporary ? Error : PhotoUnavailable)(`照片下載失敗（${response.status}）`)
+            throw new (isTemporary(response.status) ? Error : PhotoUnavailable)(`照片下載失敗（${response.status}）`)
         }
         const blob = await response.blob()
         // 飯店、機場的 Wi-Fi 可能用登入網頁代替照片

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ArrowLeft, Camera, Download, Loader2, LogOut } from 'lucide-react'
 import { PhotoBackup } from '@/components/profile/PhotoBackup'
+import { RestoreData } from '@/components/profile/RestoreData'
 import { getUserLabel, getUsername } from '@/lib/authIdentifier'
 import { today } from '@/domain/dates'
 import { buildExport } from '@/domain/export'
@@ -130,6 +131,8 @@ export default function ProfilePage() {
                     </button>
                     <PhotoBackup uid={currentUser.uid} />
                 </div>
+
+                <RestoreData uid={currentUser.uid} />
 
                 <button
                     className="btn-line mt-4 h-11 w-full text-coral-deep"

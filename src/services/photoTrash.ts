@@ -16,6 +16,8 @@ const HOLD_MS = 60_000
 const held = new Set<string>()
 let running = false
 let again = false
+/** 正在向伺服器刪除的照片 */
+let deleting: { url: string; done: Promise<unknown> } | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const keyOf = (uid: string) => `traveldot:photo-trash:${uid}`
@@ -48,6 +50,17 @@ export function holdPhotos(urls: string[]) {
 export function keepPhotos(urls: string[]) {
     urls.forEach((url) => held.delete(url))
     change((items) => removeFromTrash(items, urls))
+}
+
+/** 照片又要使用了：從佇列移除，並等進行中的刪除結束。回傳原本在佇列裡的，它們可能已經被刪掉。 */
+export async function rescuePhotos(urls: string[]): Promise<string[]> {
+    const uid = auth.currentUser?.uid
+    if (!uid) return []
+    const wanted = new Set(urls)
+    const queued = read(uid).map((i) => i.url).filter((url) => wanted.has(url))
+    keepPhotos(queued)
+    if (deleting && wanted.has(deleting.url)) await deleting.done.catch(() => {})
+    return queued
 }
 
 /** 復原時間結束（已復原的照片不在佇列裡，不受影響） */
@@ -96,11 +109,16 @@ export async function flushPhotoTrash(): Promise<void> {
                 await publishShares(user, atlas)
                 for (const { url } of targets) {
                     if (auth.currentUser?.uid !== user.uid) return
+                    // 等待期間可能又要使用這張照片（匯入還原）
+                    if (!read(user.uid).some((i) => i.url === url)) continue
                     try {
-                        await postToApi('/api/photos/delete', { urls: [url] })
+                        deleting = { url, done: postToApi('/api/photos/delete', { urls: [url] }) }
+                        await deleting.done
                     } catch (e) {
                         // 403 代表不是自己資料夾裡的檔案，重試也不會成功
                         if (!(e instanceof ApiError && e.status === 403)) throw e
+                    } finally {
+                        deleting = null
                     }
                     change((items) => removeFromTrash(items, [url]))
                 }
