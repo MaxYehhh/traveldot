@@ -134,7 +134,7 @@ function PackRow({ pack, busy, run, actions }: {
                     <div className="h-1.5 overflow-hidden rounded-full bg-mist">
                         <div className="h-full rounded-full bg-coral" style={{ width: `${(done / count) * 100}%` }} />
                     </div>
-                    <p className="mt-1 text-[13px] text-ink-soft">{done < count ? `下載中 ${done}／${count}` : '正在打包…'}</p>
+                    <p className="mt-1 text-[13px] text-ink-soft">{done < count ? `下載中 ${done}／${count}` : '正在準備檔案…'}</p>
                 </div>
             )}
             {status === 'ready' && <p className="mt-1 text-[13px] text-ink-soft">檔案準備好了，點「儲存」選擇存放位置。</p>}
@@ -147,7 +147,8 @@ function PackRow({ pack, busy, run, actions }: {
             {status === 'paused' && (
                 <div className="mt-2">
                     <p className="text-[13px] text-coral-deep">
-                        {missing > 0 ? `下載中斷了，還差 ${missing} 張。` : '打包失敗了。'}已下載的照片還在，請不要離開這一頁。
+                        {missing > 0 ? `下載中斷了，還差 ${missing} 張。` : '打包失敗了。'}
+                        {done > 0 && '已下載的照片還在，請不要離開這一頁。'}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2">
                         <button className="btn-primary" onClick={run(actions.resume)}>{missing > 0 ? '繼續下載' : '再試一次'}</button>

@@ -109,9 +109,12 @@ export const createPhotoBackup = () =>
                 current.file = new File([zip], fileNameOf(pack.part), { type: 'application/zip' })
             }
             leaving.signal.throwIfAborted()
-            // 先切換狀態：分享選單開著時不算完成，存檔失敗也能再試
-            update(pack.id, { status: 'ready', done: current.blobs.size })
-            if ((await saveFile(current.file)) !== 'saved') return false
+            // 分享選單開著時維持處理中，避免又點一次「儲存」而重複執行
+            update(pack.id, { status: 'running', done: current.blobs.size })
+            if ((await saveFile(current.file)) !== 'saved') {
+                update(pack.id, { status: 'ready' })
+                return false
+            }
             finish(current, pack, 'saved')
             return true
         }
@@ -145,8 +148,8 @@ export const createPhotoBackup = () =>
                 }
             } catch (e) {
                 if (leaving.signal.aborted) return
-                // 打包失敗（例如記憶體不足）時，讓使用者能再試一次
-                if (job && !job.file) update(job.id, { status: 'paused' })
+                // 打包（例如記憶體不足）或存檔失敗時，讓使用者能再試一次
+                if (job) update(job.id, { status: job.file ? 'ready' : 'paused' })
                 throw e
             } finally {
                 await lock?.release().catch(() => {})
