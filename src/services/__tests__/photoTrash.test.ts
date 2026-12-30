@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ post: vi.fn(), publish: vi.fn() }))
 
 vi.mock('firebase/firestore', () => ({ waitForPendingWrites: async () => {} }))
 vi.mock('../firebase', () => ({ auth: { currentUser: user }, db: {} }))
-vi.mock('../atlasRepo', () => ({ fetchAtlas: async () => server.atlas }))
+vi.mock('../atlasRepo', () => ({ fetchAtlas: async () => server.atlas, newId: () => crypto.randomUUID() }))
 vi.mock('../shares', () => ({ updateShare: api.publish }))
 vi.mock('../api', () => ({ postToApi: api.post, ApiError: class extends Error { status = 500 } }))
 

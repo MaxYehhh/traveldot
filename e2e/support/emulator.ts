@@ -64,6 +64,10 @@ export async function seed(uid: string, docs: AtlasDoc[]) {
     })
 }
 
+/** 以管理者身分直接寫一份文件 */
+export const putRaw = (path: string, fields: object) =>
+    request(`${FIRESTORE}/${path}`, { method: 'PATCH', headers: ADMIN, body: JSON.stringify({ fields: encodeFields(fields) }) })
+
 /** 伺服器上目前的資料 */
 export async function serverAtlas(uid: string): Promise<Atlas> {
     const { documents = [] } = await request(`${FIRESTORE}/${atlasPath(uid)}?pageSize=300`, { headers: ADMIN })

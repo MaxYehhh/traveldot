@@ -4,12 +4,10 @@
  */
 import { waitForPendingWrites } from 'firebase/firestore'
 import { addToTrash, referencedUrls, removeFromTrash, type TrashItem } from '@/domain/photoTrash'
-import { selectShared } from '@/domain/share'
-import { getUserLabel } from '@/lib/authIdentifier'
 import { ApiError, postToApi } from './api'
 import { fetchAtlas } from './atlasRepo'
 import { auth, db } from './firebase'
-import { updateShare } from './shares'
+import { publishShares, unsyncedEdit } from './shareSync'
 
 /** 復原提示還開著時的保護時間：避免另一個分頁先把照片刪掉 */
 const HOLD_MS = 60_000
@@ -80,6 +78,7 @@ export async function flushPhotoTrash(): Promise<void> {
         const due = () => read(user.uid).filter((i) => !held.has(i.url) && i.after <= Date.now())
         if (due().length) {
             // 一定要以伺服器上的資料判斷：移除還沒同步，或其他紀錄仍在使用的照片都不能刪
+            const edit = unsyncedEdit(user.uid)
             await waitForPendingWrites(db)
             const atlas = await fetchAtlas(user.uid)
             const used = referencedUrls(atlas)
@@ -89,12 +88,12 @@ export async function flushPhotoTrash(): Promise<void> {
             const targets = due()
             if (targets.length) {
                 // 分享連結是公開副本，先換成新版，朋友才不會看到破圖
-                const ownerName = getUserLabel(user).split('@')[0]
-                await Promise.all(
-                    Object.values(atlas.shares).map(({ id, target, title }) =>
-                        updateShare(id, user.uid, { title, target, ownerName, atlas: selectShared(atlas, target) }),
-                    ),
-                )
+                // 讀取期間又有編輯時，手上的資料可能比分享內容舊，重新來過
+                if (unsyncedEdit(user.uid) !== edit) {
+                    again = true
+                    return
+                }
+                await publishShares(user, atlas)
                 for (const { url } of targets) {
                     if (auth.currentUser?.uid !== user.uid) return
                     try {

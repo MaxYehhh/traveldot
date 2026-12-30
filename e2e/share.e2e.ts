@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { cardBody, login, note, pin, press, searchBox } from './support/app'
 import { entry, japan, photo, place, taipei, taiwan, tokyo } from './support/data'
-import { anonymous, atlasDocPath, seed, serverAtlas } from './support/emulator'
+import { anonymous, atlasDocPath, putRaw, seed, serverAtlas } from './support/emulator'
 import { expect, test } from './support/test'
 
 const noodle = place('noodle', '老麵店', tokyo)
@@ -97,4 +97,79 @@ test('停止分享後，另一台裝置晚送出的同步不會讓連結復活',
     expect((await anonymous('GET', `shares/${token}`)).status).toBe(404)
     expect((await anonymous('GET', `shares/${token}/parts/0`)).status).toBe(404)
     expect((await serverAtlas(user.uid)).shares).toEqual({})
+})
+
+/** 建立分享並等背景的第一次同步結束，之後的變化才都來自測試的操作 */
+async function shareNoodle(page: Page) {
+    await openShareDialog(page)
+    await press(page.getByRole('button', { name: '建立分享連結' }))
+    const token = (await page.getByLabel('分享連結').inputValue()).split('/').pop()!
+    await press(page.getByRole('button', { name: '關閉', exact: true }))
+    const created = await publishedAt(token)
+    await expect.poll(() => publishedAt(token)).not.toBe(created)
+    return token
+}
+const publishedAt = async (token: string) => JSON.parse((await anonymous('GET', `shares/${token}`)).body).updateTime as string
+const publicText = async (token: string) => (await anonymous('GET', `shares/${token}/parts/0`)).body
+
+async function replaceNote(page: Page, text: string) {
+    await press(note(page))
+    await note(page).selectText()
+    // 編輯器稍後才會收到選取範圍的變化，太早打字會變成插入而不是取代
+    await page.waitForTimeout(200)
+    await page.keyboard.type(text)
+}
+
+test('編輯後馬上關掉網頁，下次打開會補同步；沒有未同步的編輯就不寫入', async ({ page, user }) => {
+    await seed(user.uid, [japan, tokyo, noodle, visit])
+    await login(page, user, `/map?c=${noodle.id}`)
+    const token = await shareNoodle(page)
+
+    await replaceNote(page, '改過了')
+    await expect.poll(async () => (await serverAtlas(user.uid)).entries[visit.id].text).toBe('<p>改過了</p>')
+    await page.close()
+
+    const again = await page.context().newPage()
+    await again.goto('/map')
+    await expect.poll(() => publicText(token)).toContain('改過了')
+    expect(await publicText(token)).not.toContain('第一版感想')
+    // 等補同步的收尾做完，再確認重新打開不會多寫
+    await again.waitForTimeout(2000)
+    const synced = await publishedAt(token)
+    await again.reload()
+    await expect(searchBox(again)).toBeVisible()
+    await again.waitForTimeout(5000)
+    expect(await publishedAt(token)).toBe(synced)
+})
+
+test('編輯後切到背景，分享馬上更新', async ({ page, user }) => {
+    await seed(user.uid, [japan, tokyo, noodle, visit])
+    await login(page, user, `/map?c=${noodle.id}`)
+    const token = await shareNoodle(page)
+
+    // 平常要等 0.5 秒存檔加 3 秒同步，這裡要更快
+    await replaceNote(page, '切到背景')
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+        Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+    })
+    await expect.poll(() => publicText(token), { timeout: 2500, intervals: [100] }).toContain('切到背景')
+})
+
+test('內容變短後，多出來的舊分段會從伺服器刪除', async ({ page, user }) => {
+    const long = entry(noodle, '2024-03-02', `<p>${'很長的內容'.repeat(100)}</p>`.repeat(520))
+    await seed(user.uid, [japan, tokyo, noodle, long])
+    await login(page, user, `/map?c=${noodle.id}`)
+    const token = await shareNoodle(page)
+    expect((await anonymous('GET', `shares/${token}/parts/1`)).status).toBe(200)
+    // 修正前就殘留在線上、主文件已經沒有記錄的分段
+    await putRaw(`shares/${token}/parts/2`, { text: '以前殘留的內容' })
+
+    await replaceNote(page, '短')
+    for (const part of [1, 2]) {
+        await expect.poll(async () => (await anonymous('GET', `shares/${token}/parts/${part}`)).status, { timeout: 20_000 }).toBe(404)
+    }
+    expect(await publicText(token)).toContain('<p>短</p>')
+    expect(JSON.parse((await anonymous('GET', `shares/${token}`)).body).fields.parts.integerValue).toBe('1')
 })

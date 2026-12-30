@@ -5,10 +5,10 @@ import { selectShared, sameTarget, type SharePayload } from '@/domain/share'
 import { emptyAtlas, type Atlas, type AtlasDoc, type AtlasLocation, type Entry, type ShareTarget, type Trip } from '@/domain/types'
 import { newId, patchDoc, putDocs, removeDocs, subscribeAtlas } from '@/services/atlasRepo'
 import { createShare, revokeShare, updateShare } from '@/services/shares'
+import { markUnsynced, ownerNameOf, publishShares, resumeShareSync } from '@/services/shareSync'
 import { flushPhotoTrash, holdPhotos, keepPhotos, releasePhotos } from '@/services/photoTrash'
 import { photoUrlsOf } from '@/domain/photoTrash'
 import { useAuthStore } from './authStore'
-import { getUserLabel } from '@/lib/authIdentifier'
 
 interface AtlasState {
     atlas: Atlas
@@ -155,24 +155,37 @@ export const useAtlasStore = create<AtlasState & AtlasActions>((set, get) => {
     const payloadFor = (target: ShareTarget, title: string): SharePayload => ({
         title,
         target,
-        ownerName: getUserLabel(useAuthStore.getState().currentUser).split('@')[0],
+        ownerName: ownerNameOf(useAuthStore.getState().currentUser),
         atlas: selectShared(get().atlas, target),
     })
 
     // 分享連結的內容是公開副本，編輯後自動更新，朋友看到的就會是最新版
     let syncTimer: ReturnType<typeof setTimeout> | undefined
     const scheduleShareSync = () => {
+        const { uid } = get()
+        if (uid) markUnsynced(uid)
         clearTimeout(syncTimer)
-        syncTimer = setTimeout(() => {
-            const { uid, atlas, readOnly } = get()
-            if (!uid || readOnly) return
-            for (const share of Object.values(atlas.shares)) {
-                updateShare(share.id, uid, payloadFor(share.target, share.title)).catch((e) =>
-                    console.error('share sync failed', e),
-                )
-            }
-        }, SYNC_DELAY)
+        syncTimer = setTimeout(syncShares, SYNC_DELAY)
     }
+
+    /** 立刻送出等待中的同步；沒有等待中的就不做事 */
+    const syncShares = () => {
+        if (syncTimer === undefined) return
+        clearTimeout(syncTimer)
+        syncTimer = undefined
+        const { uid, atlas, status } = get()
+        const user = useAuthStore.getState().currentUser
+        // 已經登出：編輯仍記為未同步，下次登入再補
+        if (!uid || user?.uid !== uid) return
+        // 自己的資料還沒載入完，不知道有哪些分享
+        if (status !== 'ready') return void resumeShareSync()
+        publishShares(user, atlas).catch((e) => console.error('share sync failed', e))
+    }
+
+    // 關掉網頁或切到背景後計時器不一定會執行，所以當下就送。
+    // 切換分頁的事件掛在 window，才會排在編輯器（掛在 document）把文字存起來之後
+    window.addEventListener('visibilitychange', () => document.hidden && syncShares())
+    window.addEventListener('pagehide', syncShares)
 
     return {
         atlas: emptyAtlas(),
@@ -186,6 +199,8 @@ export const useAtlasStore = create<AtlasState & AtlasActions>((set, get) => {
             set({ uid, status: 'loading', readOnly: false, shared: null, atlas: emptyAtlas() })
             // 上次沒刪完的雲端照片
             void flushPhotoTrash()
+            // 上次沒同步完的分享內容
+            void resumeShareSync()
             const stop = subscribeAtlas(
                 uid,
                 (atlas) => {
@@ -198,6 +213,7 @@ export const useAtlasStore = create<AtlasState & AtlasActions>((set, get) => {
                 },
             )
             return () => {
+                syncShares()
                 stop()
                 clearTimeout(settleTimer)
                 snapshot = null
