@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { cardBody, login, note, pin, press, searchBox } from './support/app'
 import { entry, japan, photo, place, taipei, taiwan, tokyo } from './support/data'
-import { anonymous, atlasDocPath, seed } from './support/emulator'
+import { anonymous, atlasDocPath, seed, serverAtlas } from './support/emulator'
 import { expect, test } from './support/test'
 
 const noodle = place('noodle', '老麵店', tokyo)
@@ -64,4 +64,37 @@ test('分享：朋友看得到但不能改，修改會同步，停止後連結�
     await expect(friend.getByRole('heading', { name: '這個連結已經不能看了' })).toBeVisible()
     expect((await anonymous('GET', `shares/${token}`)).status).toBe(404)
     expect((await anonymous('GET', `shares/${token}/parts/0`)).status).toBe(404)
+})
+
+test('停止分享後，另一台裝置晚送出的同步不會讓連結復活', async ({ page, user, openVisitor }) => {
+    await seed(user.uid, [japan, tokyo, noodle, visit, taiwan, taipei, secret, diary])
+    await login(page, user, `/map?c=${noodle.id}`)
+    await openShareDialog(page)
+    await press(page.getByRole('button', { name: '建立分享連結' }))
+    const token = (await page.getByLabel('分享連結').inputValue()).split('/').pop()!
+
+    // 同一個帳號的另一台裝置：斷線時繼續寫，分享的同步也跟著排隊等連線
+    const other = await openVisitor()
+    await login(other, user, `/map?c=${secret.id}`)
+    await expect(note(other)).toHaveText('不想給別人看')
+    await expect.poll(async () => Object.keys((await serverAtlas(user.uid)).shares)).toEqual([token])
+    await other.context().setOffline(true)
+    await press(note(other))
+    await other.keyboard.press('ControlOrMeta+End')
+    await other.keyboard.type('，離線寫的')
+    // 編輯後 3 秒才會同步分享內容
+    await other.waitForTimeout(4500)
+
+    await press(page.getByRole('button', { name: '停止分享' }))
+    await expect(page.getByRole('button', { name: '建立分享連結' })).toBeVisible()
+
+    // 寫入會依序送出：最後這次編輯到了伺服器，代表排在前面的同步也已經處理完
+    await other.context().setOffline(false)
+    await other.keyboard.type('，連線後寫的')
+    await expect
+        .poll(async () => (await serverAtlas(user.uid)).entries[diary.id].text, { timeout: 25_000 })
+        .toBe('<p>不想給別人看，離線寫的，連線後寫的</p>')
+    expect((await anonymous('GET', `shares/${token}`)).status).toBe(404)
+    expect((await anonymous('GET', `shares/${token}/parts/0`)).status).toBe(404)
+    expect((await serverAtlas(user.uid)).shares).toEqual({})
 })

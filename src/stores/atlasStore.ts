@@ -4,7 +4,7 @@ import { collectRemoval, matchTrip } from '@/domain/atlas'
 import { selectShared, sameTarget, type SharePayload } from '@/domain/share'
 import { emptyAtlas, type Atlas, type AtlasDoc, type AtlasLocation, type Entry, type ShareTarget, type Trip } from '@/domain/types'
 import { newId, patchDoc, putDocs, removeDocs, subscribeAtlas } from '@/services/atlasRepo'
-import { publishShare, revokeShare } from '@/services/shares'
+import { createShare, revokeShare, updateShare } from '@/services/shares'
 import { flushPhotoTrash, holdPhotos, keepPhotos, releasePhotos } from '@/services/photoTrash'
 import { photoUrlsOf } from '@/domain/photoTrash'
 import { useAuthStore } from './authStore'
@@ -167,7 +167,7 @@ export const useAtlasStore = create<AtlasState & AtlasActions>((set, get) => {
             const { uid, atlas, readOnly } = get()
             if (!uid || readOnly) return
             for (const share of Object.values(atlas.shares)) {
-                publishShare(share.id, uid, payloadFor(share.target, share.title)).catch((e) =>
+                updateShare(share.id, uid, payloadFor(share.target, share.title)).catch((e) =>
                     console.error('share sync failed', e),
                 )
             }
@@ -315,7 +315,7 @@ export const useAtlasStore = create<AtlasState & AtlasActions>((set, get) => {
             if (!uid) throw new Error('尚未登入')
             const existing = Object.values(atlas.shares).find((s) => sameTarget(s.target, target))
             const token = existing?.id ?? newId().replace(/-/g, '')
-            await publishShare(token, uid, payloadFor(target, title))
+            await (existing ? updateShare : createShare)(token, uid, payloadFor(target, title))
             if (!existing) put([{ id: token, kind: 'share', target, title, createdAt: Date.now() }])
             return token
         },

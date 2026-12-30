@@ -9,7 +9,7 @@ import { getUserLabel } from '@/lib/authIdentifier'
 import { ApiError, postToApi } from './api'
 import { fetchAtlas } from './atlasRepo'
 import { auth, db } from './firebase'
-import { publishShare } from './shares'
+import { updateShare } from './shares'
 
 /** 復原提示還開著時的保護時間：避免另一個分頁先把照片刪掉 */
 const HOLD_MS = 60_000
@@ -92,7 +92,7 @@ export async function flushPhotoTrash(): Promise<void> {
                 const ownerName = getUserLabel(user).split('@')[0]
                 await Promise.all(
                     Object.values(atlas.shares).map(({ id, target, title }) =>
-                        publishShare(id, user.uid, { title, target, ownerName, atlas: selectShared(atlas, target) }),
+                        updateShare(id, user.uid, { title, target, ownerName, atlas: selectShared(atlas, target) }),
                     ),
                 )
                 for (const { url } of targets) {
