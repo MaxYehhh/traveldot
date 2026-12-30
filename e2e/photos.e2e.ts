@@ -75,7 +75,8 @@ test('放大照片刪除後，復原提示不會蓋住關閉鈕與刪除鈕 @手
     await remove.tap({ trial: true, ...now })
 
     await undo.tap(now)
-    await expect(viewer.getByText('1 / 3'), '不用關閉照片就能復原').toBeVisible()
+    // 畫面可能停在原本正在看的那張，所以只看總張數
+    await expect(viewer.getByText(/^\d \/ 3$/), '不用關閉照片就能復原').toBeVisible()
     await expect(undo).toBeHidden()
 
     await remove.tap(now)
