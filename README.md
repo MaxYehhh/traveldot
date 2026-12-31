@@ -64,10 +64,11 @@ npm run dev
 npm run build
 npm run lint
 npm run test       # 單元測試
+npm run test:rules # 安全規則測試
 npm run test:e2e   # 畫面測試：電腦、Android、iPhone 三種尺寸
 ```
 
-畫面測試會自己啟動 Firebase 模擬器與打包後的網站，不需要 `.env.local`，也不會動到線上資料。Google 地圖與 Cloudinary 使用假的回應，不會產生費用。
+安全規則測試與畫面測試會自己啟動 Firebase 模擬器，畫面測試還會啟動打包後的網站，不需要 `.env.local`，也不會動到線上資料。Google 地圖與 Cloudinary 使用假的回應，不會產生費用。
 
 第一次執行前，要先安裝 Java 21 以上（模擬器需要）與測試用的瀏覽器：
 
