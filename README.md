@@ -81,6 +81,8 @@ npx playwright install --with-deps chromium webkit
 - 失敗時的截圖在 `test-results/`
 - 測試會使用 4173、8080、9099 這三個連接埠，執行前要先關掉佔用它們的程式（例如自己開的模擬器）
 
+推送到 `dev`、`main` 或開 pull request 時，GitHub 會自動執行以上全部檢查（`.github/workflows/check.yml`）。
+
 產品規格見 [docs/SPEC.md](./docs/SPEC.md)，開發說明見 [CLAUDE.md](./CLAUDE.md)。
 
 ## 部署

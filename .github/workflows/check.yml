@@ -1,0 +1,86 @@
+# 每次推送到 dev、main 與每個 pull request 都執行全部檢查。只檢查，不部署也不合併。
+# repo 是公開的：不使用任何 secrets，權限只有讀取程式碼。測試用的假設定都寫在 playwright.config.ts。
+name: 自動檢查
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # 同一個分支又推送新的內容時，舊的檢查就不必跑完
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: build、lint、test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - &install
+        run: npm ci
+      # 前面的失敗時後面照樣執行，一次看到全部的問題
+      - run: npm run build
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: npm run test
+        if: ${{ !cancelled() }}
+
+  rules:
+    name: 安全規則
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      # Firebase 模擬器需要 Java 21 以上
+      - &java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - &emulator
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emulators-${{ hashFiles('package-lock.json') }}
+      - *install
+      - run: npm run test:rules
+
+  e2e:
+    name: 畫面測試（${{ matrix.device }}）
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: 電腦, browser: chromium }
+          - { device: Android, browser: chromium }
+          - { device: iPhone, browser: webkit }
+    steps:
+      - *checkout
+      - *node
+      - *java
+      - *emulator
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
+      - *install
+      # 快取裡有瀏覽器時不會重新下載，但系統套件每次都要裝
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:e2e -- --project=${{ matrix.device }}
