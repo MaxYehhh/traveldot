@@ -15,6 +15,8 @@ test('登入後進入地圖，登出後不能再打開地圖', async ({ page, us
     await expect(page.getByText(user.username)).toBeVisible()
     await press(page.getByRole('button', { name: '登出' }))
     await expect(page).toHaveURL(/\/login$/)
+    // 等登入頁真的出現再換頁：程式下載到一半就離開時，WebKit 會讓 index.html 的 recoverLoad 誤以為網站換版而重新整理
+    await expect(page.getByRole('button', { name: '登入', exact: true })).toBeVisible()
 
     await page.goto('/map')
     await expect(page).toHaveURL(/\/login\?returnUrl=%2Fmap$/)
