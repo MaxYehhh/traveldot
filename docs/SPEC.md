@@ -1,7 +1,7 @@
 # TravelDot 產品規格（v2）
 
 > 本文件取代 `docs/` 內舊有的 PLAN / PRD / FUNCTIONAL_SPEC / DESIGN_SPEC / TECH_SPEC / ACCEPTANCE_CRITERIA。
-> 狀態：第一版已完成，等待使用者試用回饋　｜　最後更新：2026-12-30
+> 狀態：第一版已完成，等待使用者試用回饋　｜　最後更新：2026-12-31
 
 ---
 
@@ -255,6 +255,9 @@ M1–M5 的主要內容都已完成。與原規劃的差異與尚未完成的部
 - **畫面自動化測試**：主要流程（登入登出、新增紀錄、打開筆記、照片、篩選、返回鍵、分享、匯出、下載照片、匯入還原）以 `npm run test:e2e` 在三種尺寸驗證，推送到 `dev` 前必須通過。範圍與模擬的部分見 `CLAUDE.md`。
 - **下載照片**：2026-12-30 以臨時帳號在 `dev` 實測電腦、Android、iPhone（WebKit）：130 張分兩包、離線中斷後繼續、雲端已刪除的照片列為失敗，ZIP 內容與張數都正確。測試時重複使用 8 張照片。真實 iPhone 的分享選單與記憶體用量尚未實機測試，WebKit 測試用的是假的分享選單。
 - **匯入還原**：2026-12-30 以臨時帳號在 `dev` 實測電腦、Android、iPhone（WebKit）：匯出、刪除、匯入後，內容與照片都回來，重複匯入不產生重複。另外測過剛刪除就匯入（電腦）、匯入到另一個帳號並使用重新壓縮的 ZIP（Android）。測試的 ZIP 只有 2 張照片，約 100 MB 的 ZIP 與真實手機的選檔畫面尚未實測。
+- **自動檢查**：推送到 `dev`、`main` 與 pull request 時，GitHub 自動執行 build、lint、test、test:rules、test:e2e（`.github/workflows/check.yml`）。只檢查，不部署、不合併，失敗也不會擋住 Vercel 部署。
+- **安全規則測試**：`npm run test:rules` 在模擬器驗證 `firestore.rules` 的資料隔離、分享權限，以及沒列出的路徑一律拒絕。2026-12-31 以 28 種改鬆或改錯的規則確認測試都抓得到。測的是 repo 裡的檔案，Firebase Console 上發布的版本要自己保持一致。
+- **後端地區與安全標頭**：設定在 `vercel.json`。`api/` 在東京（`hnd1`）執行，Vercel 免費方案可以自選一個地區。所有回應都有 `X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`X-Frame-Options: DENY`（別的網站不能嵌入 TravelDot）。Google 地圖金鑰靠 Referer 限制網域，不可改成 `no-referrer`；也不加 `Cross-Origin-Opener-Policy`，以免之後影響彈出視窗登入。2026-12-31 在 `dev` 以三種尺寸實測登入、地圖、新增紀錄、上傳與刪除照片、分享、重新整理都正常。
 - **照片刪除**：由 `api/photos/delete` 執行，只能刪登入者自己資料夾裡的檔案。這項功能之前移除的照片仍留在 Cloudinary，不會回頭清理。
 - **照片上傳**：改為簽名上傳。`api/photos/sign`（Vercel Function）驗證 Firebase ID token 後，只簽發登入者自己資料夾的上傳位置。舊版正式網站仍使用不需簽名的 upload preset，新版合併到 `main` 並確認可上傳後，才能停用那個 preset。
 - **離線**：已開啟的頁面離線時可以繼續寫，恢復連線後同步；但離線時無法重新開啟網站，照片也需要連線才能上傳。
@@ -278,12 +281,9 @@ M1–M5 的主要內容都已完成。與原規劃的差異與尚未完成的部
 
 ### 可以先做（不影響畫面）
 
-2026-12-30 檢視後端後整理。登入驗證、資料隔離、分享權限、照片簽名與刪除，已在 `dev` 以臨時帳號實測正常。
-
-- **自動檢查**：每次推送時由 GitHub 自動執行 build、lint、test、test:e2e，目前只靠各 session 自己執行。
-- **安全規則測試**：把資料隔離與分享權限寫成自動測試，避免之後改規則時出錯。目前只有分享的部分有測到。
-- **套件更新**：`npm audit` 回報正式套件有 6 項已知弱點（`react-router` 與 `firebase` 的相依套件），都有不需改版號大版的修正。`api/` 使用的 `jose` 不在其中。
-- **後端小調整**：後端函式目前在美國東部執行，可改到離使用者較近的地區；補上基本的安全標頭。
+- **換版時還開著的頁面**：推送新版後，還開著舊版的頁面第一次用到還沒下載的程式（例如打開分享頁）時，舊檔案已經不在，畫面會載入失敗，重新整理就好。2026-12-31 實測時剛好碰上換版而發現，之前就存在。可以改成偵測到時自動重新整理一次。
+- **剩下的套件弱點**：`npm audit --omit=dev` 剩 4 項，都來自 `@grpc/grpc-js`，要把 `firebase` 升到 13 才能修。它只在 Node 上使用，不會打包進網站，所以不影響使用者。開發工具的弱點（`vitest`、`firebase-tools`、`@tailwindcss/typography`）也都要跨大版號，或要等套件作者更新。
+- **完整的 Content-Security-Policy**：可以再降低網頁被植入惡意程式的風險，但設錯會擋到 Google 地圖、Firebase、Cloudinary。要做的話，先用只回報、不阻擋的模式觀察。
 
 ### 公開或收費前要做
 
